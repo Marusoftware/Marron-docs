@@ -1,51 +1,24 @@
 ---
-title: 全体設計
-description: Marronの全体的な設計
+title: Marron の概要
+description: Marron の目的と主要な設計ドキュメント
 sidebar:
   order: 1
 ---
-import { LinkCard, Card, CardGrid } from '@astrojs/starlight/components';
 
-## システムの概要
-<CardGrid>
-    <Card title='マルチプラットフォームで軽量'>
-        サーバは動作する場所を選ばず、ブラウザでも軽量に動作します。
-        もちろん、お持ちの機材の上で動作させることも可能です。
-    </Card>
-    <Card title='Plug and Play'>
-        機能を追加したり置き換えたりも思いのままにできます。
-    </Card>
-    <Card title='機能を超えた連携'>
-        機能を超えた連携による様々な体験を得ることができます。
-        例えばあなたの投稿したメッセージでプロジェクトや機材を引用することもできます。
-    </Card>
-</CardGrid>
+Marron は、物理インフラから仮想化基盤、ネットワーク、ストレージ、コンテナ、アプリケーションまでを一元的に把握・管理するインフラ管理プラットフォームです。
 
-## 機能
+小さく単体で導入でき、必要に応じて管理対象や自動化、冗長化を段階的に拡張できることを目指します。機器の発見、管理対象への登録、変更操作の許可はそれぞれ分離し、利用者が管理範囲を選択できます。
 
-Marron は様々な機能プラグインによって構成されています:
+## 設計ドキュメント
 
-<LinkCard title="Core & Auth"
-    href="../../components/core/"
-    description='Marron のコア部分です。認証と機能同士を結びつけたりするためのプラグインシステムなどが搭載されています。'
-/>
+- [ビジョンと設計原則](/ja/about/vision/) — Marron が解決したい課題と基本方針
+- [アーキテクチャ](/ja/about/architecture/) — Core、Jam、P2P、プラグインと配置構成
+- [Resource モデル](/ja/about/resources/) — インフラ資源、関係性、Desired / Observed State
+- [統合インフラマップ](/ja/about/infrastructure-map/) — トポロジー、ラック、フロア、物理配線
+- [運用・自動化・作業管理](/ja/about/operations/) — 監視、Plan / Preview / Apply、人による作業
+- [セキュリティとテナント](/ja/about/security-tenancy/) — 認証、権限、承認、テナント分離
+- [信頼性とロードマップ](/ja/about/reliability-roadmap/) — バックアップ、復元、段階的な実装
 
-<LinkCard title="Machine and Network(WIP)"
-    href="../../components/machine/"
-    description='物理機器やその他の資源を管理します。'
-/>
+## 開発状況について
 
-<LinkCard title="Project(WIP)"
-    href="../../components/project/"
-    description="プロジェクト管理"
-/>
-
-<LinkCard title="Files(WIP)"
-    href="../../components/files/"
-    description="ファイル管理(閲覧、編集及び履歴機能を搭載)"
-/>
-
-<LinkCard title="Messaging(Mail & Chat)(WIP)"
-    href="../../components/messaging/"
-    description="他のユーザとやり取りを行うことができます。"
-/>
+これらは合意した方向性をまとめた設計資料です。すべての機能が実装済みであることを示すものではありません。未確定の技術選定や実装順序は、各ページで候補・検討事項として扱います。

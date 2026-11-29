@@ -1,19 +1,16 @@
 ---
-title: Developing Roadmap
-description: Roadmap of developing schedule.
+title: Development Roadmap
+description: The current phased implementation direction for Marron.
 sidebar:
   badge:
-    text: WIP
+    text: Planning
 ---
 
-import { Steps } from '@astrojs/starlight/components';
+The roadmap is organized around delivering a reliable standalone foundation first, then adding safe operations, distributed capabilities, and high availability.
 
-<Steps >
-1. \@marusoftware \<- NOW!   
-`Imprement feature for use in Marusoftware`
+1. **Foundation:** standalone Core, Jam registration, Resource / Relation model, discovery, basic map, access control, audit, backup and restore.
+2. **Safe operations:** Desired State, Plan / Preview / Apply, approvals, human work tickets, IPAM, rack diagrams, physical connectivity, and plugin APIs.
+3. **Distributed operation:** Jam-to-Jam P2P, local aggregation, bounded autonomy, tenant quotas, and partition-safe coordination.
+4. **Availability:** Core HA, database replication, failover, and advanced recovery.
 
-2. Migrate to Marron   
- `\@marusoftware is just Marusoftware specific project.
-  So for more usage we will migrate codebase.`
-
-</Steps>
+This is a priority sequence, not a delivery-date commitment. The detailed design and current open questions are documented in the [Japanese reliability and roadmap page](/ja/about/reliability-roadmap/).
