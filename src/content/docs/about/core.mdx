@@ -1,51 +1,24 @@
 ---
-title: Core concepts
-description: Core concepts of Marron
+title: Marron Overview
+description: Purpose and core design documents for Marron
 sidebar:
   order: 1
 ---
-import { LinkCard, Card, CardGrid } from '@astrojs/starlight/components';
 
-## System Overview
-<CardGrid>
-    <Card title='Multiplatform and Lightweight'>
-        Server is works on anywhere, and lightweight even in browser.
-        Ofcource, you can host Marron on your machine.
-    </Card>
-    <Card title='Plug and Play'>
-        You can add/replace components as you want.
-    </Card>
-    <Card title='Integrate across components'>
-        You can use integtation across components.
-        For example, referencing somthing on your message, directly.
-    </Card>
-</CardGrid>
+Marron is an infrastructure management platform designed to provide a unified view of physical infrastructure, virtualization, networks, storage, containers, and applications.
 
-## Components
+It should be possible to start with a lightweight standalone deployment and expand the managed scope, automation, and redundancy over time. Discovery, management ownership, and permission to make changes are separate decisions.
 
-Marron is the system with some components:
+## Design documents
 
-<LinkCard title="Core & Auth"
-    href="../../components/core/"
-    description='Core of Marron. Authentication and Plugin system to integrating with other component.'
-/>
+The detailed design is currently maintained in Japanese:
 
-<LinkCard title="Machine and Network(WIP)"
-    href="../../components/machine/"
-    description='Physical Machine and other material management'
-/>
+- [Vision and principles](/ja/about/vision/)
+- [Architecture: Core, Jam, P2P, and plugins](/ja/about/architecture/)
+- [Resource model](/ja/about/resources/)
+- [Unified infrastructure map](/ja/about/infrastructure-map/)
+- [Operations and automation](/ja/about/operations/)
+- [Security and tenancy](/ja/about/security-tenancy/)
+- [Reliability and roadmap](/ja/about/reliability-roadmap/)
 
-<LinkCard title="Project(WIP)"
-    href="../../components/project/"
-    description="Project management"
-/>
-
-<LinkCard title="Files(WIP)"
-    href="../../components/files/"
-    description="File Management(Including viewer/editor, history management)"
-/>
-
-<LinkCard title="Messaging(Mail & Chat)(WIP)"
-    href="../../components/messaging/"
-    description="Messaging with other users."
-/>
+These pages describe the agreed direction, not a claim that every capability is already implemented. Open technical choices are marked as topics for later design and validation.

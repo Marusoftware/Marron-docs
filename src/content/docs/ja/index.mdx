@@ -1,37 +1,28 @@
 ---
-title: Marron ドキュメントへようこそ!
-description: Marusoftware は真の Integrated Development Environment の開発に取り組んでいます。
+title: Marron ドキュメント
+description: 小さく始め、必要に応じて拡張できる統合インフラ管理プラットフォーム。
 template: splash
 hero:
-  tagline: Marusoftware は真の Integrated Development Environment の開発に取り組んでいます。
+  tagline: 物理配線からワークロードまで、インフラ全体を一つの仕組みで把握・管理する。
   image:
     file: ../../../assets/marron.png
   actions:
     - text: Marron について
       link: ./about/core/
       icon: right-arrow
-    - text: サインアップ(準備中)
-      link: ./#
-      icon: right-arrow
-      variant: minimal
-      disabled: true
 ---
-
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## Overview
+## Marron の特徴
 
 <CardGrid stagger>
-	<Card title="連携" icon="random">
-		ユーザとソフトウェアとハードウェアを緊密につなぎます。
-	</Card>
-	<Card title="辛い仕事の削減" icon="rocket">
-		計画、開発、展開における無駄な作業を減らします。
-	</Card>
-	{/* <Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
-	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
-	</Card> */}
-</CardGrid> 
+  <Card title="統合インフラ管理" icon="network">
+    物理機器、ネットワーク、仮想化、ストレージ、サービスを一つの Resource モデルで扱います。
+  </Card>
+  <Card title="人と自動化の協調" icon="workflow">
+    変更計画と承認、手動作業の記録を組み合わせ、安全に運用します。
+  </Card>
+  <Card title="小さく始めて拡張" icon="blocks">
+    単体 Core から始め、必要に応じて Jam、プラグイン、冗長化を追加できます。
+  </Card>
+</CardGrid>
