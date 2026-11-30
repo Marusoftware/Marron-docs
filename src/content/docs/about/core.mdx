@@ -5,20 +5,40 @@ sidebar:
   order: 1
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
 Marron is an infrastructure management platform designed to provide a unified view of physical infrastructure, virtualization, networks, storage, containers, and applications.
 
 It should be possible to start with a lightweight standalone deployment and expand the managed scope, automation, and redundancy over time. Discovery, management ownership, and permission to make changes are separate decisions.
 
 ## Design documents
 
-The detailed design is currently maintained in Japanese:
-
-- [Vision and principles](/ja/about/vision/)
-- [Architecture: Core, Jam, P2P, and plugins](/ja/about/architecture/)
-- [Resource model](/ja/about/resources/)
-- [Unified infrastructure map](/ja/about/infrastructure-map/)
-- [Operations and automation](/ja/about/operations/)
-- [Security and tenancy](/ja/about/security-tenancy/)
-- [Reliability and roadmap](/ja/about/reliability-roadmap/)
+<CardGrid>
+  <Card title="Vision and principles" icon="compass">
+    [Read the vision](/about/vision/)
+  </Card>
+  <Card title="Architecture" icon="network">
+    [Core, Jam, P2P, and plugins](/about/architecture/)
+  </Card>
+  <Card title="Resource model" icon="boxes">
+    [Resources, Relations, and state](/about/resources/)
+  </Card>
+  <Card title="Infrastructure map" icon="map">
+    [Topology, racks, floors, and cabling](/about/infrastructure-map/)
+  </Card>
+  <Card title="Operations" icon="workflow">
+    [Automation, approvals, and human work](/about/operations/)
+  </Card>
+  <Card title="Security and tenancy" icon="shield-check">
+    [Access, policy, and tenant boundaries](/about/security-tenancy/)
+  </Card>
+  <Card title="Reliability and roadmap" icon="activity">
+    [Backup, recovery, and implementation phases](/about/reliability-roadmap/)
+  </Card>
+</CardGrid>
 
 These pages describe the agreed direction, not a claim that every capability is already implemented. Open technical choices are marked as topics for later design and validation.
+
+## 日本語
+
+- [Marron の概要](/ja/about/core/)

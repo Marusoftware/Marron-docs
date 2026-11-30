@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+<title id="title">Resource model</title><desc id="desc">Shared resource identity connects typed details, relations, state, and map layouts.</desc>
+<defs><style>
+.bg{fill:#f5f7fb}.node{fill:#fff;stroke:#64748b;stroke-width:2}.core{fill:#e0e7ff;stroke:#4f46e5;stroke-width:2}.jam{fill:#dcfce7;stroke:#15803d;stroke-width:2}.accent{fill:#fef3c7;stroke:#b45309;stroke-width:2}.line{stroke:#64748b;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:8 7}.label{font:600 19px system-ui,sans-serif;fill:#172033;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#334155;text-anchor:middle}.muted{font:14px system-ui,sans-serif;fill:#475569;text-anchor:middle}
+</style><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker></defs>
+<rect class="bg" x="0" y="0" width="960" height="300" rx="18"/>
+
+<rect class="core" x="355" y="25" width="250" height="62" rx="12"/><text class="label" x="480" y="63">Resource identity</text>
+<path class="line" d="M480 87 V120 H145 V150 M480 120 V150 M480 120 H815 V150" marker-end="url(#arrow)"/>
+<rect class="node" x="45" y="150" width="200" height="92" rx="12"/><text class="label" x="145" y="184">Typed details</text><text class="small" x="145" y="211">Server · NIC · VM · IP</text>
+<rect class="node" x="380" y="150" width="200" height="92" rx="12"/><text class="label" x="480" y="184">Relations</text><text class="small" x="480" y="211">Connected · Hosted · Uses</text>
+<rect class="node" x="715" y="150" width="200" height="92" rx="12"/><text class="label" x="815" y="184">State & views</text><text class="small" x="815" y="211">Desired · Observed · Layout</text>
+<text class="muted" x="480" y="278">Telemetry is stored separately from the Resource Registry</text>
+
+</svg>

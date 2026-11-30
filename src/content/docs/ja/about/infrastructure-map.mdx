@@ -5,6 +5,17 @@ sidebar:
   order: 5
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="トポロジー" icon="network">機器、インターフェース、物理・論理接続。</Card>
+  <Card title="ラック・フロア" icon="layout-dashboard">U位置、設置場所、部屋の関係。</Card>
+  <Card title="ネットワーク・サービス" icon="workflow">VLAN、IP、ルーティング、VM、依存関係。</Card>
+</CardGrid>
+
+![共通 Resource を複数のビューで表示](/diagrams/infrastructure-map.svg)
+
+
 ## マップの位置づけ
 
 Marron のインフラマップは単なる作図ツールではありません。Resource と Relation を視覚化し、マップ上の操作を実際の管理計画につなぐ UI です。

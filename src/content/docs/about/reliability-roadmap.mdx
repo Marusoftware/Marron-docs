@@ -1,0 +1,62 @@
+---
+title: Reliability and Roadmap
+description: Backup, recovery, redundancy, and phased implementation priorities.
+sidebar:
+  order: 8
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Make backup and restore reliable first
+
+Implement dependable backup and restore before prioritizing high availability or database replication. Creating a backup file is not enough: restoration must be tested.
+
+Backups should cover:
+
+- Resources and Relations.
+- Persistent IPAM and Desired / Observed State data.
+- Tenants, policies, and permissions.
+- Map layouts.
+- Work tickets, approvals, and audit logs.
+- Jam enrollment and configuration.
+- Plugin configuration.
+- Required secrets and certificates, protected by encryption and access controls.
+
+Build up manual and scheduled backups, retention and generations, encryption, off-site storage, integrity checks, and restore tests.
+
+## Failure behavior
+
+If Core and Jam lose communication, Jam may continue observation and narrowly scoped local tasks that were authorized in advance. It should synchronize differences after reconnecting.
+
+Do not allow unrestricted conflicting changes during a network partition. Use operation leases, fencing, idempotency, and quorum where justified to prevent duplicate execution and conflicting authority.
+
+Redundancy must account for failure domains. Two nodes sharing the same power, rack, switch, or site are not independent replicas.
+
+## Phased roadmap
+
+![Marron implementation phases from foundation to availability](/diagrams/roadmap-phases.svg)
+
+<CardGrid>
+  <Card title="Phase 1 · Foundation" icon="layers">
+    Standalone Core, Jam enrollment, Resource / Relation, discovery, basic map, access control, audit, backup, and restore.
+  </Card>
+  <Card title="Phase 2 · Safe operations" icon="shield-check">
+    Desired State, Plan / Preview / Apply, approvals, human work tickets, IPAM, rack diagrams, physical connectivity, and plugin APIs.
+  </Card>
+  <Card title="Phase 3 · Distributed" icon="network">
+    Jam P2P, local aggregation, bounded autonomy, tenant quotas, and partition-safe coordination.
+  </Card>
+  <Card title="Phase 4 · Availability" icon="server">
+    Core HA, database replication, failover, and advanced recovery.
+  </Card>
+</CardGrid>
+
+This is a priority sequence, not a delivery-date commitment.
+
+## Open design decisions
+
+Final choices remain open for the database, time-series storage, P2P protocol, NAT traversal and relays, Jam key management, quorum / lease / fencing, plugin distribution and signing, and Core HA.
+
+## Language
+
+- [日本語: 信頼性とロードマップ](/ja/about/reliability-roadmap/)

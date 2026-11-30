@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+<title id="title">Marron architecture</title><desc id="desc">Core manages resources and optional Jam agents; plugins extend capabilities.</desc>
+<defs><style>
+.bg{fill:#f5f7fb}.node{fill:#fff;stroke:#64748b;stroke-width:2}.core{fill:#e0e7ff;stroke:#4f46e5;stroke-width:2}.jam{fill:#dcfce7;stroke:#15803d;stroke-width:2}.accent{fill:#fef3c7;stroke:#b45309;stroke-width:2}.line{stroke:#64748b;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:8 7}.label{font:600 19px system-ui,sans-serif;fill:#172033;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#334155;text-anchor:middle}.muted{font:14px system-ui,sans-serif;fill:#475569;text-anchor:middle}
+</style><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker></defs>
+<rect class="bg" x="0" y="0" width="960" height="300" rx="18"/>
+
+<rect class="core" x="360" y="35" width="240" height="90" rx="14"/><text class="label" x="480" y="72">Marron Core</text><text class="small" x="480" y="99">UI · API · Policy · Workflow</text>
+<path class="line" d="M480 125 V168 H170 V198 M480 168 V198 M480 168 H790 V198" marker-end="url(#arrow)"/>
+<rect class="jam" x="65" y="198" width="210" height="70" rx="12"/><text class="label" x="170" y="228">Marron Jam</text><text class="small" x="170" y="251">Optional local agent</text>
+<rect class="jam" x="375" y="198" width="210" height="70" rx="12"/><text class="label" x="480" y="228">Agentless</text><text class="small" x="480" y="251">SSH · SNMP · APIs</text>
+<rect class="accent" x="685" y="198" width="210" height="70" rx="12"/><text class="label" x="790" y="228">Plugins</text><text class="small" x="790" y="251">Optional capabilities</text>
+<path class="line dash" d="M275 232 H375 M585 232 H685"/>
+
+</svg>
