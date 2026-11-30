@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
 <title id="title">Management stages</title><desc id="desc">Discovery, management registration, and automation permission are distinct.</desc>
 <defs><style>
 .bg{fill:#f5f7fb}.node{fill:#fff;stroke:#64748b;stroke-width:2}.core{fill:#e0e7ff;stroke:#4f46e5;stroke-width:2}.jam{fill:#dcfce7;stroke:#15803d;stroke-width:2}.accent{fill:#fef3c7;stroke:#b45309;stroke-width:2}.line{stroke:#64748b;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:8 7}.label{font:600 19px system-ui,sans-serif;fill:#172033;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#334155;text-anchor:middle}.muted{font:14px system-ui,sans-serif;fill:#475569;text-anchor:middle}
 </style><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker></defs>
 <rect class="bg" x="0" y="0" width="960" height="300" rx="18"/>
 
-<rect class="node" x="70" y="90" width="220" height="120" rx="14"/><text class="label" x="180" y="135">Discovery</text><text class="small" x="180" y="165">Find & observe</text>
+<rect class="node" x="70" y="90" width="220" height="120" rx="14"/><text class="label" x="180" y="135">Discovery</text><text class="small" x="180" y="165">Find &amp; observe</text>
 <path class="line" d="M290 150 H370" marker-end="url(#arrow)"/>
 <rect class="core" x="370" y="90" width="220" height="120" rx="14"/><text class="label" x="480" y="135">Management</text><text class="small" x="480" y="165">Explicit ownership</text>
 <path class="line" d="M590 150 H670" marker-end="url(#arrow)"/>
