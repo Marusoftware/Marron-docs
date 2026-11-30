@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
 <title id="title">Marron architecture</title><desc id="desc">Core manages resources and optional Jam agents; plugins extend capabilities.</desc>
 <defs><style>
 .bg{fill:#f5f7fb}.node{fill:#fff;stroke:#64748b;stroke-width:2}.core{fill:#e0e7ff;stroke:#4f46e5;stroke-width:2}.jam{fill:#dcfce7;stroke:#15803d;stroke-width:2}.accent{fill:#fef3c7;stroke:#b45309;stroke-width:2}.line{stroke:#64748b;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:8 7}.label{font:600 19px system-ui,sans-serif;fill:#172033;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#334155;text-anchor:middle}.muted{font:14px system-ui,sans-serif;fill:#475569;text-anchor:middle}
