@@ -1,0 +1,54 @@
+---
+title: Unified Infrastructure Map
+description: Connected physical, logical, rack, floor, and service views.
+sidebar:
+  order: 5
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Purpose
+
+The infrastructure map is not just a drawing canvas. It visualizes Resources and Relations and connects map interactions to real management plans. Physical and logical diagrams are different views over the same model, not duplicate inventories.
+
+![One resource model shown through topology, rack, floor, network, and service views](/diagrams/infrastructure-map.svg)
+
+<CardGrid>
+  <Card title="Topology" icon="network">
+    Devices, interfaces, and physical or logical links.
+  </Card>
+  <Card title="Rack and floor" icon="layout-dashboard">
+    Front and rear rack views, U positions, rooms, and locations.
+  </Card>
+  <Card title="Network and services" icon="workflow">
+    VLANs, subnets, IP addresses, routes, workloads, and dependencies.
+  </Card>
+</CardGrid>
+
+## Views
+
+- **Topology:** equipment, interfaces, and physical or logical connections.
+- **Rack:** front and rear elevations, U positions, and installed equipment.
+- **Floor / room:** rack and device locations and relationships between rooms.
+- **Logical network:** VLANs, subnets, IP addresses, and routing.
+- **Resources / services:** VMs, storage, applications, and dependencies.
+
+Rack diagrams are important, but not the only way to view infrastructure. Physical connectivity should be traceable from a server NIC to a switch port, including port numbers and cable details. Patch panels can be supported incrementally.
+
+## Layout
+
+Coordinates and display properties are stored independently for each view. Automatic layout and manual placement coexist; positions explicitly fixed by a user must not be casually changed by auto-layout. A Resource can be reused in multiple maps.
+
+## Desired and observed overlays
+
+Show designed connections and observed connections together, while making differences obvious. For example, a link that is expected to be connected but is actually down should be distinguishable at a glance.
+
+## Changes from the map
+
+Map interactions may create plans for grouping resources, placing VMs, assigning IP addresses, connecting cables, configuring VLANs, or changing management policies.
+
+A map edit must not immediately reconfigure equipment. Plan / Preview must show the diff and impact before Apply, subject to policy and approval. A VLAN plan should validate ID and subnet conflicts, IPAM, device capabilities, Access / Trunk settings, dependencies, and possible connectivity impact.
+
+## Language
+
+- [日本語: 統合インフラマップ](/ja/about/infrastructure-map/)

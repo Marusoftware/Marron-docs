@@ -1,0 +1,66 @@
+---
+title: Security and Tenancy
+description: Authentication, resource-scoped policy, approvals, and tenant boundaries.
+sidebar:
+  order: 7
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Authentication
+
+Authentication methods should be selectable for the environment and its operating requirements. Candidates include:
+
+- **SSO (OIDC):** login through an external identity provider.
+- **Passkeys:** public-key authentication without a reusable password.
+- **One-Time Passwords (OTP):** an additional multi-factor authentication method.
+- **Password authentication:** username and password.
+
+OIDC-based integration for external services and other systems is also worth considering. Not every method must be required in the first release; scope and priority remain to be decided.
+
+## Resource- and policy-centered access
+
+<CardGrid>
+  <Card title="Resource scope" icon="boxes">
+    Grant access to individual Resources, groups, or hierarchical scopes.
+  </Card>
+  <Card title="Policy" icon="shield-check">
+    Define permitted actions and inherit restrictions safely.
+  </Card>
+  <Card title="Approval" icon="clipboard-check">
+    Require review according to operation risk and target scope.
+  </Card>
+</CardGrid>
+
+Avoid a large collection of fixed roles. Center access control on Resource assignment and policy. Permissions can be granted to users or groups for a Resource, Resource group, or hierarchy.
+
+Define actions at useful granularity: view, create, start, stop, edit, and delete. Support policy inheritance and overrides, but do not allow a lower-level setting to cancel an explicit denial or a higher-level security constraint.
+
+## Approval rules
+
+Approval requirements depend on operation type, risk, and target Resource. For example:
+
+- Starting or stopping a VM may be immediate or approval-gated by policy.
+- Deleting a Resource should generally require approval.
+- VLAN changes may require a network administrator's approval.
+- Stopping a physical server may require multiple approvers.
+
+Approval workflows should support approvers and groups, multiple approvals, expiry, rejection and resubmission, change diffs, and audit records. An approval for an old Plan must not be reused after the Plan changes.
+
+## Multi-tenancy
+
+Include tenant boundaries in the foundational model to support possible future external use. Even in a single-environment installation, enforce tenant scope consistently across Resources, APIs, data access, backups, Jam permissions, IPAM, work tickets, and audit logs.
+
+Logical isolation is the default. Environments that require stronger separation may use dedicated Core or Jam deployments.
+
+## Resource allocation and quotas
+
+Allow tenant-level allocation and limits for CPU, memory, storage, IP addresses, and networks. Usage collection may later support metering, but billing is not an initial requirement.
+
+## Jam permissions
+
+A Jam receives an identity when enrolled and is assigned the Resources and operations it may handle. Jam must not receive unrestricted Core privileges. Protect credentials and communication, and design for key rotation, revocation, and permission reduction.
+
+## Language
+
+- [日本語: セキュリティとテナント](/ja/about/security-tenancy/)

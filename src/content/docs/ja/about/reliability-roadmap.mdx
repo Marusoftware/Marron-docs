@@ -5,6 +5,17 @@ sidebar:
   order: 8
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="バックアップと復元" icon="database">HA より先に復元可能性を検証します。</Card>
+  <Card title="障害ドメイン" icon="shield-check">電源、ラック、スイッチ、拠点を考慮します。</Card>
+  <Card title="段階的な拡張" icon="trending-up">基盤から分散、高可用性へと進めます。</Card>
+</CardGrid>
+
+![Marron の実装フェーズ](/diagrams/roadmap-phases.svg)
+
+
 ## バックアップとリストアを先に完成させる
 
 高可用性やデータベースレプリケーションより先に、確実なバックアップと復元を実装します。バックアップファイルを作れるだけでなく、実際に復元できることを検証します。

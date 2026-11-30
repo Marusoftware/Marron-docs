@@ -5,6 +5,15 @@ sidebar:
   order: 7
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Resource スコープ" icon="boxes">Resource、グループ、階層単位で権限を付与します。</Card>
+  <Card title="ポリシー" icon="shield-check">操作可能な範囲を定義し、安全に継承します。</Card>
+  <Card title="承認" icon="clipboard-check">操作リスクと対象に応じてレビューを要求します。</Card>
+</CardGrid>
+
+
 ## 認証
 
 利用者認証は、環境や運用要件に応じて選べる方式を想定します。候補には次があります。

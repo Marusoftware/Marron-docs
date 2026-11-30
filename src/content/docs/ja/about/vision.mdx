@@ -5,6 +5,17 @@ sidebar:
   order: 2
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="小さく始める" icon="rocket">発見と可視化から始め、管理と自動化の範囲を段階的に選択します。</Card>
+  <Card title="統合 Resource モデル" icon="network">機器、ネットワーク、VM、ストレージ、サービスを Relation で結びます。</Card>
+  <Card title="安全な変更" icon="shield-check">計画・影響確認・承認・適用・検証を通して変更します。</Card>
+</CardGrid>
+
+![Discovery、Management、Automation の段階](/diagrams/management-stages.svg)
+
+
 # Marron とは
 
 Marron は、物理インフラから仮想化基盤、ネットワーク、ストレージ、コンテナ、アプリケーションまでを一元的に把握・管理する、拡張可能なインフラ管理プラットフォームです。

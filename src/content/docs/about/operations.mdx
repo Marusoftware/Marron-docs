@@ -1,0 +1,66 @@
+---
+title: Operations and Automation
+description: Monitoring, safe changes, approvals, and human work in one operating model.
+sidebar:
+  order: 6
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Monitoring without unnecessary traffic
+
+Avoid duplicating network traffic just to monitor the same infrastructure. Combine event notifications, delta synchronization, Jam-side aggregation, adaptive polling, sampling, and per-agent rate limits.
+
+Local aggregation through Jam peers can reduce the need to relay every observation to Core continuously.
+
+## Discovery, Management, and Automation
+
+These are independent stages:
+
+![Discovery, management, and automation stages](/diagrams/management-stages.svg)
+
+- **Discovery:** find targets and collect information.
+- **Management:** register the targets for which Marron takes responsibility.
+- **Automation:** execute operations within an explicitly permitted scope.
+
+A device discovered automatically must not become changeable without the user's intent.
+
+## Automation levels
+
+| Level | Behavior |
+| --- | --- |
+| Manual | Collect information and prepare plans; a person performs the work |
+| Approval | Execute changes only after approval |
+| Automatic | Execute automatically within policy boundaries |
+
+Settings can apply to a Resource, group, or hierarchy, with inheritance and overrides. Lower-level settings must not bypass explicit denials or higher-level security constraints.
+
+## Plan, Preview, Approval, Apply, Verify
+
+![Safe change workflow from planning through verification](/diagrams/operations-flow.svg)
+
+1. **Plan:** define the change and its dependencies.
+2. **Preview:** validate and show the diff, impact, and feasibility.
+3. **Approval:** obtain approval when policy requires it.
+4. **Apply:** execute the authorized change.
+5. **Verify:** collect state again and confirm the result.
+
+Approval is bound to a specific Plan version or hash. If the plan changes after approval, it must be reviewed and approved again when appropriate. On failure, record completed steps, compensation or rollback options, and recovery instructions.
+
+Marron must not automatically revert a Resource's configuration merely because that Resource is removed from management.
+
+## Human work management
+
+Hands-on work is part of the operating model. A work ticket should record its purpose, target Resources, impact scope, steps and checklist, assignee, approver, planned and actual times, before-and-after state, result, attachments, and verification.
+
+Suggested states: Draft, Planned, Approved, In Progress, Verification, Completed, Failed, and Cancelled.
+
+When work starts, Marron knows which Resources are under maintenance. Suppress only the relevant automated actions or notifications; do not stop all monitoring. Continue detecting serious faults outside the declared work scope.
+
+## Audit history
+
+Keep an auditable record of who did what and when, including the Plan and approval used. Associate manual work and automated execution with the history of the same Resource.
+
+## Language
+
+- [日本語: 運用・自動化・作業管理](/ja/about/operations/)

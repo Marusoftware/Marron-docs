@@ -2,15 +2,34 @@
 title: Development Roadmap
 description: The current phased implementation direction for Marron.
 sidebar:
+  order: 9
   badge:
     text: Planning
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
 The roadmap is organized around delivering a reliable standalone foundation first, then adding safe operations, distributed capabilities, and high availability.
 
-1. **Foundation:** standalone Core, Jam registration, Resource / Relation model, discovery, basic map, access control, audit, backup and restore.
-2. **Safe operations:** Desired State, Plan / Preview / Apply, approvals, human work tickets, IPAM, rack diagrams, physical connectivity, and plugin APIs.
-3. **Distributed operation:** Jam-to-Jam P2P, local aggregation, bounded autonomy, tenant quotas, and partition-safe coordination.
-4. **Availability:** Core HA, database replication, failover, and advanced recovery.
+![Marron implementation phases](/diagrams/roadmap-phases.svg)
 
-This is a priority sequence, not a delivery-date commitment. The detailed design and current open questions are documented in the [Japanese reliability and roadmap page](/ja/about/reliability-roadmap/).
+<CardGrid>
+  <Card title="Phase 1 · Foundation" icon="layers">
+    Standalone Core, Jam registration, Resource / Relation, discovery, basic map, access control, audit, backup, and restore.
+  </Card>
+  <Card title="Phase 2 · Safe operations" icon="shield-check">
+    Desired State, Plan / Preview / Apply, approvals, human work tickets, IPAM, rack diagrams, physical connectivity, and plugin APIs.
+  </Card>
+  <Card title="Phase 3 · Distributed" icon="network">
+    Jam-to-Jam P2P, local aggregation, bounded autonomy, tenant quotas, and partition-safe coordination.
+  </Card>
+  <Card title="Phase 4 · Availability" icon="server">
+    Core HA, database replication, failover, and advanced recovery.
+  </Card>
+</CardGrid>
+
+This is a priority sequence, not a delivery-date commitment. See the [reliability and detailed roadmap](/about/reliability-roadmap/) for design details and open questions.
+
+## 日本語
+
+- [開発ロードマップ](/ja/about/roadmap/)

@@ -1,0 +1,35 @@
+---
+title: 開発ロードマップ
+description: Marron の段階的な実装優先順位
+sidebar:
+  order: 9
+  badge:
+    text: 計画
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+ロードマップは、まず信頼できる単体構成を完成させ、その後、安全な運用、分散機能、高可用性へと段階的に拡張する方針です。
+
+![Marron の実装フェーズ](/diagrams/roadmap-phases.svg)
+
+<CardGrid>
+  <Card title="Phase 1 · 基盤" icon="layers">
+    単体 Core、Jam 登録、Resource / Relation、Discovery、基本マップ、アクセス制御、監査、バックアップと復元。
+  </Card>
+  <Card title="Phase 2 · 安全な運用" icon="shield-check">
+    Desired State、Plan / Preview / Apply、承認、人による作業チケット、IPAM、ラック図、物理接続、プラグイン API。
+  </Card>
+  <Card title="Phase 3 · 分散" icon="network">
+    Jam 間 P2P、ローカル集約、制限付き自律動作、テナントクォータ、ネットワーク分断時の安全な協調。
+  </Card>
+  <Card title="Phase 4 · 可用性" icon="server">
+    Core HA、データベースレプリケーション、フェイルオーバー、高度な復旧。
+  </Card>
+</CardGrid>
+
+これは優先順位を示すものであり、リリース時期を約束するものではありません。各フェーズの詳細と未決定事項は[信頼性とロードマップ](/ja/about/reliability-roadmap/)を参照してください。
+
+## Language
+
+- [English: Development Roadmap](/about/roadmap/)

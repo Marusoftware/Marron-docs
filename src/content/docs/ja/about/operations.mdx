@@ -5,6 +5,17 @@ sidebar:
   order: 6
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Manual" icon="user">情報収集と計画まで。実作業は人が行います。</Card>
+  <Card title="Approval" icon="clipboard-check">承認を得てから変更を実行します。</Card>
+  <Card title="Automatic" icon="workflow">ポリシーの範囲内で自動実行します。</Card>
+</CardGrid>
+
+![Plan から Verify までの安全な変更フロー](/diagrams/operations-flow.svg)
+
+
 ## 監視と通信量
 
 監視のためにネットワーク通信量を不必要に二重化しないことを重視します。イベント通知、差分同期、Jam 側でのローカル集約、適応的ポーリング、サンプリング、エージェント単位の通信量・頻度制限を組み合わせます。

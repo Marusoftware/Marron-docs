@@ -5,6 +5,17 @@ sidebar:
   order: 4
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Resource" icon="boxes">共通 ID とメタデータを持ち、種別固有の詳細を分離します。</Card>
+  <Card title="Relation" icon="git-branch">接続、搭載、割り当て、依存関係を表現します。</Card>
+  <Card title="State" icon="activity">Desired State と Observed State を分けて扱います。</Card>
+</CardGrid>
+
+![Resource、Relation、状態、ビューの関係](/diagrams/resource-model.svg)
+
+
 ## 共通 Resource と詳細データ
 
 Marron では、物理サーバー、ネットワーク機器、インターフェース、IP アドレス、ネットワーク、仮想マシン、ストレージ、サービスなどを共通の **Resource** として識別します。

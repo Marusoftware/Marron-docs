@@ -1,0 +1,57 @@
+---
+title: Vision and Principles
+description: The unified infrastructure management platform Marron aims to become.
+sidebar:
+  order: 2
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+Marron is an extensible infrastructure management platform for understanding and operating an environment as one system: from physical equipment and cabling to virtualization, networks, storage, containers, and applications.
+
+The platform should start as a small standalone deployment. Users can expand the managed scope, automation, and redundancy as their needs grow, without requiring a large orchestration platform or a collection of external services.
+
+## Design principles
+
+<CardGrid>
+  <Card title="Start small" icon="rocket">
+    Begin with discovery and visibility, then explicitly select what Marron manages and what it may automate.
+  </Card>
+  <Card title="One resource model" icon="network">
+    Represent equipment, interfaces, addresses, virtual machines, storage, and services as Resources connected by Relations.
+  </Card>
+  <Card title="Safe changes" icon="shield-check">
+    Review plans and their impact before applying changes; verify results and retain an audit trail.
+  </Card>
+  <Card title="Human and automation" icon="users">
+    Record hands-on work and maintenance windows alongside automated operations.
+  </Card>
+  <Card title="Low overhead" icon="activity">
+    Prefer events, deltas, local aggregation, and adaptive polling over unnecessary duplicate monitoring traffic.
+  </Card>
+  <Card title="Extensible by design" icon="blocks">
+    Keep Core modular and allow optional Jam agents, plugins, and external integrations.
+  </Card>
+</CardGrid>
+
+## A deliberate management boundary
+
+Discovery, management ownership, and automation permission are separate decisions:
+
+![Discovery, management, and automation are separate stages](/diagrams/management-stages.svg)
+
+- **Discovery** finds equipment and collects information.
+- **Management** explicitly registers the resources for which Marron is responsible.
+- **Automation** permits defined operations under policy.
+
+A discovered device does not automatically become a device that Marron can change. Users choose the scope and grant permissions deliberately.
+
+## Initial release direction
+
+Prioritize a standalone Core, optional Jam registration, the unified Resource / Relation model, an integrated infrastructure map, manual and approval-based operations, and reliable backup and restore.
+
+Core HA, complex cluster coordination, billing, and automatic configuration for every device are later concerns—not prerequisites for a useful first deployment.
+
+## Language
+
+- [日本語: Marron のビジョン](/ja/about/vision/)

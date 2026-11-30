@@ -5,6 +5,17 @@ sidebar:
   order: 3
 ---
 
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Core" icon="server">管理プレーンとして UI、API、Resource、ポリシー、ワークフローを統括します。</Card>
+  <Card title="Jam" icon="radio-tower">完全に任意の軽量エージェント。ローカル集約や許可された操作を担います。</Card>
+  <Card title="プラグイン" icon="blocks">Core の API を通じて機能を拡張します。</Card>
+</CardGrid>
+
+![Marron の全体アーキテクチャ](/diagrams/architecture.svg)
+
+
 ## 全体構成
 
 Marron は中央管理プレーンである **Marron Core** と、必要に応じて配置する軽量エージェント **Marron Jam**、機能を追加する **プラグイン** から構成します。

@@ -1,0 +1,68 @@
+---
+title: Resource Model
+description: A unified model for infrastructure resources, relations, and state.
+sidebar:
+  order: 4
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## One identity, typed details
+
+Marron identifies physical servers, network devices, interfaces, IP addresses, networks, virtual machines, storage, and services as **Resources**. A Resource has a stable identity, kind, name, ownership or tenant scope, lifecycle, and shared metadata. Kind-specific attributes live in dedicated detail structures rather than one enormous table.
+
+![Resource identity, typed details, relations, state, and view data](/diagrams/resource-model.svg)
+
+<CardGrid>
+  <Card title="Resource" icon="boxes">
+    Shared identity and metadata, with kind-specific details kept separate.
+  </Card>
+  <Card title="Relation" icon="git-branch">
+    Explicit relationships such as hosted-on, connected-to, assigned-to, and depends-on.
+  </Card>
+  <Card title="State" icon="activity">
+    Desired configuration and observed facts are stored and evaluated separately.
+  </Card>
+</CardGrid>
+
+## Relations
+
+Relations represent how Resources connect. Examples include:
+
+- A server contains a network interface.
+- A NIC connects to a switch port through a physical cable.
+- An IP address is assigned to an interface.
+- A VM runs on a physical host.
+- A VM uses a storage resource.
+- A switch port carries a VLAN.
+
+Physical and logical connections are different relation kinds. Cable, patch-panel, port-number, and path details can be added without duplicating the Resource itself.
+
+## Lifecycle and runtime state
+
+Lifecycle and health are separate dimensions.
+
+| Dimension | Examples |
+| --- | --- |
+| Lifecycle | Planned, Discovered, Registered, Managed, Unmanaged, Retired |
+| Runtime health | Online, Offline, Degraded, Unknown, Maintenance |
+
+Marron also separates **Desired State** (what should be true) from **Observed State** (what was actually detected). Observations include their source, timestamp, and freshness so stale data is not mistaken for current fact.
+
+## Storage boundaries
+
+Do not place high-frequency telemetry in the same tables as the Resource Registry. Store time-series data separately with explicit retention policies. Keep relational data relational, and use flexible JSON fields only for attributes that genuinely need them.
+
+UUIDs are a candidate for stable identifiers. PostgreSQL is the leading production candidate and SQLite may suit lightweight development or single-user deployments; final support boundaries remain open.
+
+## Built-in IPAM
+
+IP address management is intended to be a built-in Marron capability. Addresses, subnets, VLANs, and allocation state should remain consistent with Resources and Relations. External IPAM integrations may be offered later, but should not be mandatory.
+
+## Maps and views
+
+Coordinates and visual placement belong to per-view layout data, not the Resource record. The same Resource can appear in a physical topology, rack view, and logical network diagram with different positions.
+
+## Language
+
+- [日本語: Resource モデル](/ja/about/resources/)

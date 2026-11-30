@@ -1,0 +1,72 @@
+---
+title: Architecture
+description: Marron Core, optional Jam agents, peer communication, plugins, and deployment.
+sidebar:
+  order: 3
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## System overview
+
+Marron is built around **Marron Core**, optional lightweight **Marron Jam** agents, and plugins that add capabilities. Core remains the management authority; Jam extends local visibility and execution where it is useful.
+
+![Marron Core, optional Jam agents, managed infrastructure, and plugins](/diagrams/architecture.svg)
+
+<CardGrid>
+  <Card title="Core" icon="server">
+    The management plane: UI, API, identity, resource registry, workflows, policy, audit, and backup.
+  </Card>
+  <Card title="Jam" icon="radio-tower">
+    An optional agent for discovery, telemetry, local aggregation, and explicitly permitted tasks.
+  </Card>
+  <Card title="Plugins" icon="blocks">
+    Capability extensions behind documented interfaces; plugins do not write directly to the database.
+  </Card>
+</CardGrid>
+
+## Marron Core
+
+Core coordinates the web UI and API, authentication and authorization, tenant boundaries, Resource Registry and Relations, Desired / Observed State, workflows, Plan / Preview / Apply, approvals, plugin management, audit logs, backups, and Jam enrollment.
+
+The initial implementation should be a **modular monolith**. Keep module boundaries and APIs clear; split a module into a separate process only when scale, availability, or security provides a concrete reason.
+
+## Marron Jam
+
+Jam is completely optional. Devices that cannot or should not run an agent remain manageable through supported interfaces such as SSH, SNMP, Redfish, IPMI, and vendor APIs.
+
+A Jam may perform discovery, telemetry collection, local aggregation, permitted task execution, heartbeat reporting, capability reporting, and peer communication. It must report its actual capabilities; unsupported operations must never be presented as supported.
+
+| Mode | Behavior |
+| --- | --- |
+| Observer | Collects and reports information; does not make changes |
+| Worker | Executes explicitly permitted tasks |
+| Autonomous | Acts only within a bounded policy scope |
+
+## Jam-to-Jam peer communication
+
+Peer communication can reduce unnecessary traffic through Core and enable local aggregation, state exchange, and limited continuity during an outage. Peers may span VLANs, subnets, or sites; relay nodes may be used where direct connectivity is unavailable.
+
+Not every Jam needs a permanent connection to every other Jam. Peer selection should follow topology and policy. Core remains the management authority: P2P complements Core rather than replacing it.
+
+During a partition, pre-authorized observation and narrowly scoped local tasks may continue. Conflicting changes require safeguards such as operation leases, fencing, idempotency, and—where justified—quorum. Continuing monitoring and authorizing impactful changes are separate decisions.
+
+## Plugins and integrations
+
+Candidate plugin areas include Compute, Network, Storage, Provisioning, Monitoring, Workload, and Integration. Start with in-process modules where appropriate and allow external-process plugins when isolation or independent lifecycle becomes valuable.
+
+Plugins use Core-provided APIs and interfaces; they do not modify the database directly. Tools such as Ansible may be optional backends, but must not become mandatory dependencies. NetBox and Proxmox integrations are optional future integrations, not foundational requirements.
+
+## Deployment and availability
+
+Start with one Core and any number of optional Jam agents. A future deployment may add Core HA or clustering. Core availability and the availability of managed workloads are distinct concerns.
+
+If Core is temporarily unavailable, existing services and pre-authorized local Jam functions should continue where possible. State differences can be synchronized after recovery.
+
+## Open design decisions
+
+The concrete P2P protocol, NAT traversal and relay strategy, Jam identity and key lifecycle, quorum / lease / fencing mechanisms, plugin distribution and signing, and Core HA architecture require implementation-stage evaluation.
+
+## Language
+
+- [日本語: アーキテクチャ](/ja/about/architecture/)
