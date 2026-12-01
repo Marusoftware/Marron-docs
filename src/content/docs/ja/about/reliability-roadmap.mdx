@@ -15,7 +15,6 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ![Marron の実装フェーズ](/diagrams/roadmap-phases.svg)
 
-
 ## バックアップとリストアを先に完成させる
 
 高可用性やデータベースレプリケーションより先に、確実なバックアップと復元を実装します。バックアップファイルを作れるだけでなく、実際に復元できることを検証します。
@@ -52,14 +51,19 @@ Core と Jam の通信が途絶えた場合でも、Jam は事前に許可され
 - 認証・ポリシー・監査
 - バックアップとリストア
 
-### Phase 2: 安全な運用
+### Phase 2: ネットワーク管理と安全な運用
 
-- Desired State と差分表示
-- Plan / Preview / Apply
-- 承認ワークフロー
-- 手動作業チケットとメンテナンス管理
-- IPAM、ラック図、物理配線の拡張
-- プラグイン API の整備
+- Interface / Port / Cable / Connection と物理配線管理
+- Bridge / VLAN / L2Domain / VRF の論理ネットワークモデル
+- IPv4 / IPv6 IPAM、Prefix、IPAssignment
+- 許可制 Discovery、Observation、Snapshot、Drift Detection
+- Capability ベースの共通 Adapter API
+- Linux Native Adapter と任意の Ansible Runner
+- Plan / Preview / Apply / Verify と Rollback 安全制御
+- 物理・論理・運用情報を統合したインフラマップ
+- メンテナンス・人手作業中の Resource の保護
+
+詳細は [Phase 2 ネットワーク・IPAM設計](/ja/phase2-network-ipam/) を参照してください。
 
 ### Phase 3: 分散・自動化
 
