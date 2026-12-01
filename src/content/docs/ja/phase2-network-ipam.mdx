@@ -1,0 +1,119 @@
+---
+title: Phase 2 ネットワーク・IPAM設計
+description: ネットワークデータモデル、IPAM、Discovery、Capability ベースの Adapter、安全な設定変更
+sidebar:
+  order: 9
+---
+
+# 目的
+
+Phase 2 では、Marron を実際のインフラ管理に利用できるよう、IPAM、物理・論理ネットワーク管理、機器 Discovery、差分検出、安全な設定変更を統合する。
+
+Marron Core はモジュラーモノリスを基本とし、ネットワーク固有のデータを Resource に過剰に詰め込まず、専門モデルとして管理する。
+
+## 設計原則
+
+- Discovery、Management、Automation の範囲を分ける。発見しただけの機器を自動的に管理・変更対象にしない。
+- Desired State と Observed State を分離する。
+- Discovery はユーザーが許可した対象・情報・頻度・操作範囲に限定する。
+- 物理接続と論理ネットワーク構成を分離する。
+- IPAM は IPv4 と IPv6 を初期段階から扱う。
+- 設定変更は Plan → Preview → Apply → Verify を通す。
+- 外部ツールは任意のバックエンドとし、Ansible を必須依存にしない。
+
+## ネットワークデータモデル
+
+### Resource
+
+Resource はサーバー、スイッチ、ルーター、仮想マシンなどの共通管理対象を表す。ネットワーク固有の属性は Interface、Port、VRF などの専門モデルに分離する。
+
+### Interface と Port
+
+Interface は OS またはネットワーク機器上の通信インターフェースを表す。例として Physical、Bridge、VLAN、Bond、Loopback、Tunnel、Virtual を扱う。
+
+Port は NIC、スイッチ、パッチパネルなどに存在する物理的な接続口を表す。Interface と Port は別モデルとし、InterfacePortBinding で対応付ける。物理対応が不明、または仮想 Interface である場合、Binding は必須ではない。
+
+NIC 交換などで物理対応が変わっても、Interface の識別情報を不必要に変更しない。
+
+### InterfaceRelation
+
+Interface 間の関係は固定の親子階層にしない。関係種別を持つ InterfaceRelation で表現する。初期の関係種別には bridge_member、bond_member、vlan_parent、lower_interface、virtual_parent、tunnel_underlay などを想定する。循環や不正な関係を検出する。
+
+### Bridge と VLAN
+
+Bridge の VLAN Filtering は単純な Bridge → VLAN → Port の親子階層では表現しきれない。BridgeVlanMembership 等の専用モデルで Bridge Interface、Bridge Port Interface、VLAN ID、Tagged / Untagged、PVID / Native VLAN を表現する。
+
+VLAN ID はグローバルに一意ではない。同じ ID が異なる機器や Bridge のスコープに存在できる。
+
+### L2Domain と VRF
+
+VLAN と L2Domain は別概念とする。VLAN は分割を識別する仕組み・設定であり、L2Domain は実際の L2 通信範囲を表す。同じ VLAN ID でも別 L2Domain の場合があり、複数機器の VLAN が一つの L2Domain を構成する場合もある。
+
+VRF は L3 のルーティングテーブルを分離する概念であり、L2Domain とは独立して管理する。同一のアドレス帯を異なる VRF で再利用できる。RD / Route Target は必要に応じて拡張する。
+
+### 物理接続
+
+Port、Cable、Connection を用いて物理配線を表現する。Cable はケーブル自体の情報、Connection は接続端点の関係を表す。ラックや機器の位置情報、ポート番号、コネクタ種別などを保持できるようにする。
+
+## IPAM
+
+Prefix、IPAddress、IPAssignment を中心に、Interface への複数アドレス割り当てを扱う。IPv4 / IPv6 をサポートし、PostgreSQL では inet / cidr 等の適切な型を利用する。
+
+通常のユニキャストアドレスは、同一 L2Domain かつ同一 VRF の範囲で重複を禁止する。異なる L2Domain または異なる VRF では同じアドレスを利用できる。競合時にも重複登録されないよう、トランザクションと DB 制約・排他機構で整合性を保証する。
+
+IPAssignment は Interface だけでなく、アドレスの有効な L2Domain と VRF を明示できるようにする。リンクローカル IPv6 のスコープなど、通常のユニキャストと異なる意味を持つアドレスも区別する。
+
+VRRP、Anycast、Multicast は通常の IP 重複ルールに例外を埋め込まず、専用の Group / Membership モデルで表現する。実機設定の完全対応範囲は Adapter の Capability として明示する。
+
+## Discovery、Observation、Drift
+
+Discovery はユーザーが許可した Resource と情報範囲に対して実行する。対象、読み取り範囲、プロトコル、資格情報、頻度、設定変更の可否を可能な範囲で個別に制御する。
+
+取得結果は Observation として記録し、必要に応じて Snapshot を作成する。Observation には取得元、時刻、対象、プロトコル、正規化データ、取得結果、エラー情報を記録する。秘密情報は保存・出力しない。
+
+Observed State を Desired State に自動上書きしない。差分は Drift と Change Candidate として提示し、利用者が Accept、Ignore、Investigate、または Plan 作成を選べるようにする。
+
+変更検知は Subscribe / イベント通知が利用可能なら活用し、そうでない場合は適切な頻度の Polling を用いる。監視のためだけに過剰な通信を発生させない。
+
+## Device Adapter と Capability
+
+採用方式は共通 Adapter API と複数バックエンドの組み合わせとする。Core はプロトコル名だけで機器の操作可否を判断しない。
+
+Adapter / 対象機器ごとに Capability を宣言する。Capability の例：
+
+- discovery.interfaces / addresses / vlans / routes
+- state.read
+- config.backup / validate / apply / rollback / verify
+- config.subscribe
+
+Capability がない操作は実行前に拒否する。Discovery と Apply で異なる Adapter を使う構成も許容する。
+
+共通操作には discover、get_state、get_capabilities、plan、apply、verify、backup_config、rollback、subscribe に相当する契約を用意する。全 Adapter に全機能の実装を強制せず、Capability に応じて提供する。
+
+初期バックエンドは Linux Native Adapter と Ansible Runner とする。Ansible は任意の実行バックエンドであり、Ansible がなくても Core と Linux Native Adapter は動作する。将来 SNMP、NETCONF、RESTCONF、gNMI、ベンダー API などの Adapter を追加できる境界を保つ。
+
+## 安全な設定変更
+
+実機変更は Plan → Preview → 必要な承認 → Apply → Verify の順で行う。変更前バックアップ、Validation、Capability 確認、実行ログ、検証結果、部分失敗の記録、冪等性、競合防止を実装する。
+
+Rollback が可能な場合は実行できるようにし、不能な場合は適用前に明確に警告する。Commit Confirmed や Rollback Timer が利用できる機器では活用する。管理接続経路を失う可能性がある変更は高リスクとして扱う。
+
+メンテナンス中または人間が作業中として登録された Resource は、通常の自動変更から保護する。秘密情報をログに出さない。
+
+## 統合インフラマップ
+
+マップは単なるトポロジー図ではなく、物理・論理・運用情報を横断して確認する UI とする。全体、物理配線、ネットワーク、ラック、Resource などの表示を用意し、ズームレベルに応じて情報密度を変える。
+
+マップの座標・レイアウト情報は実際のネットワーク構成データから分離する。マップから詳細確認や Discovery、Plan 作成へ移動できるようにする。危険な変更をマップから直接実行せず、必ず安全な変更フローを通す。
+
+## 実装スコープと拡張
+
+Phase 2 の初期実装では、共通モデル、IPAM、Capability ベース Adapter、Linux Native Adapter、Ansible Runner、許可制 Discovery、Observation / Drift、Plan / Apply / Verify、統合 UI を優先する。
+
+Kea、PowerDNS 等の DHCP / DNS 統合、全ベンダー機器の設定対応、Jam P2P、Core HA は拡張可能な境界を用意した上で後続フェーズとする。未実装の機能を完成済みとして扱わない。
+
+## 関連文書
+
+- [アーキテクチャ](/ja/about/architecture/)
+- [信頼性とロードマップ](/ja/about/reliability-roadmap/)
+- [Marron のビジョン](/ja/about/vision/)
