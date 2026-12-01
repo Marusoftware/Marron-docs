@@ -1,0 +1,115 @@
+---
+title: Phase 2 Implementation Status
+description: Integrated implementation, verification, operational requirements, and remaining Phase 2 work
+sidebar:
+  order: 10
+---
+
+# Phase 2 Implementation Status
+
+**Reviewed:** December 2, 2026
+**Target:** Marron's `codex/phase2-integration` branch
+
+This page compares the [Phase 2 network and IPAM design](/phase2-network-ipam/) with the integrated implementation. A feature is not considered complete merely because an API or interface exists; the verification status and runtime limitations below remain part of its status.
+
+## Integrated migrations
+
+The Phase 1 migrations 0001–0006 are followed by these Phase 2 migrations:
+
+| Migration | Scope | Status |
+| --- | --- | --- |
+| `0007_network_model.sql` | Interfaces, Ports, Bindings, VRFs, L2Domains, VLANs, physical Connections | Integrated |
+| `0008_ipam.sql` | Prefixes, IP addresses, assignments, VRRP, Anycast, Multicast | Integrated; depends on 0007 |
+| `0009_device_adapters_discovery.sql` | Credentials, Discovery Authorizations, Observations, Snapshots, Desired State, Drift, Backups | Integrated |
+| `0010_operations.sql` | Plans, Steps, Approvals, Runs, Resource Locks, Protections | Integrated |
+| `0011_map_groups.sql` | View-scoped Resource / VLAN / L2Domain groups | Integrated |
+
+The migration registry order test includes all five migrations. No duplicate tables with overlapping Network Model, IPAM, Adapter, or Operations ownership were found. IPAM references the shared `interfaces`, `l2_domains`, and `vrfs` tables rather than creating another network inventory.
+
+## Implemented scope
+
+### Network Model and IPAM
+
+- Resource-scoped Interfaces and physical Ports with optional InterfacePortBindings.
+- Typed Interface Relations, Bridge VLAN Memberships, L2Domains, VRFs, and VLANs.
+- Cables and Port-to-Port Connections. Map coordinates remain in the existing Map View Layout model.
+- IPv4 / IPv6 Prefixes, addresses, and multiple assignments per Interface.
+- Unicast duplicate protection within an L2Domain and VRF. PostgreSQL unique constraints and triggers protect concurrent allocation attempts.
+- Dedicated VRRP, Anycast, and Multicast Group / Membership models.
+
+### Adapters, Discovery, and Drift
+
+- Shared `DeviceAdapter` contract and `AdapterRegistry`.
+- Linux Native reads for Interfaces, Addresses, Routes, and VLANs through `iproute2` / `bridge`.
+- Linux Native MTU / Link State changes, verification, runtime Backup, and Rollback. Change capabilities are exposed dynamically according to privileges and network-manager state.
+- Optional Ansible Runner with Playbook Check Mode / Diff, Apply, Verify, and output secret masking.
+- Per-Resource Discovery Authorization, encrypted Credentials, Observations, Snapshots, Desired State, and Drift Candidates.
+- Accept / Ignore / Investigate / Plan hand-off decisions.
+
+### Operations and integrated map
+
+- Plan / Preview, capability checking, validation, impact and precondition capture, and a Plan digest.
+- Separate-principal approval when required, Resource protection and execution leases, explicit Apply / Verify / Rollback.
+- Production `AdapterRegistryOperationsBridge` connecting Operations to Agent 3's shared Adapter Registry.
+- Resource, physical wiring, network and IPAM information on the integrated map, with view-scoped groups.
+- Six map modes: overview, physical wiring, network, rack, Resource, and VLAN / L2Domain.
+- Svelte UI includes IPAM, Operations, and Discovery views.
+
+## API coverage
+
+All routes are under `/api/v1`. Core routes use the existing bearer authentication and tenant / Resource policy checks. The IPAM Router also enforces bearer authentication and IPAM-specific policy actions.
+
+| Area | Main API groups |
+| --- | --- |
+| Network Model | `/interfaces`, `/ports`, `/interface-relations`, `/vrfs`, `/l2-domains`, `/vlans`, `/interface-l2-domain-memberships`, `/bridge-vlan-memberships`, `/cables`, `/connections` |
+| IPAM | `/ipam/prefixes`, `/ipam/addresses`, `/ipam/assignments`, `/ipam/search`, `/ipam/vrrp-groups`, `/ipam/anycast-groups`, `/ipam/multicast-groups` |
+| Adapter / Discovery | `/adapters`, `/device-credentials`, `/discovery/authorizations`, `/resources/{id}/observations`, `/resources/{id}/snapshots`, `/resources/{id}/desired-state`, `/resources/{id}/drift`, `/drift/{id}/decision`, `/resources/{id}/config-backups` |
+| Operations | `/operations/plans`, `/operations/plans/{id}/preview`, `/approvals`, `/apply`, `/verify`, `/rollback`, `/operations/protections` |
+| Map Groups | `/map-views/{id}/groups`, `/map-groups/{id}`, `/map-groups/{id}/members` |
+
+The selected Adapter's declared capabilities determine which operations are available. An API route existing does not mean that a selected device supports the operation.
+
+## Runtime requirements and remaining work
+
+The following parts of the broader Phase 2 design remain incomplete or depend on deployment configuration:
+
+| Area | Current status |
+| --- | --- |
+| Linux Adapter in the default Compose deployment | The Core image is minimal Debian and runs as UID 10001. It does not include `iproute2` / `bridge` or share the host network namespace. The default deployment cannot manage the host network. |
+| Linux Native changes | Limited to MTU and Link State. Apply / Rollback require `CAP_NET_ADMIN` and confirmed absence of competing network-manager services. |
+| Ansible Runner | Provides `config.validate` / `config.apply` / `config.verify`. It does not provide `state.read`, Backup, or Rollback, so it cannot complete the full Operations lifecycle. Ansible and an allowed Playbook root must also be configured. |
+| Credential Vault | Requires `MARRON_CREDENTIAL_MASTER_KEY` or a `MARRON_CREDENTIAL_MASTER_KEY_FILE` with permissions no broader than `0600`. Compose does not generate or configure this key. Store it safely and independently of database backups. |
+| Discovery across multiple Core replicas | The scheduler polls in-process. A database Lease / Claim to prevent duplicate runs across replicas is not implemented. Push subscriptions are not supported. |
+| External device adapters | SNMP, NETCONF, RESTCONF, gNMI, and vendor API adapters are not implemented. |
+| Network Model reconciliation | Observations / Drift and user decisions are implemented. Automatic reconciliation from Observed State into the Network Model is not implemented. |
+| Automated UI tests | The Vite production build passed. A frontend Unit / Component / Browser E2E test setup is not present. |
+| Operations API integration tests | The Operations bridge is compiled and wired into the production Router. Automated PostgreSQL-backed Plan / Approval / Apply / Rollback API tests have not been run. |
+| Core HA, Jam P2P, DHCP / DNS | Future work. |
+
+Do not assume a capability is usable merely because the API is present. Check the live Adapter capability set on the target deployment and review its network access path and privileges. Do not grant broad container privileges or host networking just to make a capability appear.
+
+## Verification results
+
+The following checks were run on the integration branch:
+
+| Check | Result |
+| --- | --- |
+| `cargo fmt --check` | Passed |
+| `cargo check --all-targets --locked` | Passed |
+| `cargo clippy --all-targets --locked -- -D warnings` | Passed |
+| `cargo test --locked` | 39 passed, 0 failed. Two PostgreSQL-dependent tests are ignored in a normal run. |
+| Phase 1 HTTP API integration | Passed on a disposable PostgreSQL 18 database |
+| Phase 2 IPAM API / concurrency integration | Passed on a separate disposable PostgreSQL 18 database |
+| Frontend `npm run build` | Passed |
+| `scripts/postgres-backup-restore-check.sh` | Passed on a disposable PostgreSQL 18 server |
+
+Browser E2E, live-device Apply / Rollback, multi-Core Discovery, and PostgreSQL-backed Operations API integration tests were not run.
+
+## Next verification steps
+
+1. Confirm the required Adapter and capabilities are available on the target host. The default Compose image is not a host-network management runtime.
+2. Provision the Vault key through a secret-management system and verify it can be restored independently of database backups.
+3. Add isolated network-namespace tests for Linux Native Plan / Backup / Apply / Verify / Rollback.
+4. Add PostgreSQL integration coverage for Operations approval, leases, partial failures, and Rollback.
+5. Add browser E2E coverage and check navigation / error display on small screens.
+6. Implement a database Lease / Claim for the Discovery scheduler before supporting multiple Core replicas.
