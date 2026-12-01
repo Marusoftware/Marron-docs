@@ -51,6 +51,7 @@ The migration registry order test includes all five migrations. No duplicate tab
 - Plan / Preview, capability checking, validation, impact and precondition capture, and a Plan digest.
 - Separate-principal approval when required, Resource protection and execution leases, explicit Apply / Verify / Rollback.
 - Production `AdapterRegistryOperationsBridge` connecting Operations to Agent 3's shared Adapter Registry.
+- PostgreSQL-backed HTTP integration coverage for Plan / Preview / separate-principal approval / Apply / Verify / Rollback after Verify. The test also checks that raw backup payloads do not leak into API responses.
 - Resource, physical wiring, network and IPAM information on the integrated map, with view-scoped groups.
 - Six map modes: overview, physical wiring, network, rack, Resource, and VLAN / L2Domain.
 - Svelte UI includes IPAM, Operations, and Discovery views.
@@ -83,7 +84,7 @@ The following parts of the broader Phase 2 design remain incomplete or depend on
 | External device adapters | SNMP, NETCONF, RESTCONF, gNMI, and vendor API adapters are not implemented. |
 | Network Model reconciliation | Observations / Drift and user decisions are implemented. Automatic reconciliation from Observed State into the Network Model is not implemented. |
 | Automated UI tests | The Vite production build passed. A frontend Unit / Component / Browser E2E test setup is not present. |
-| Operations API integration tests | The Operations bridge is compiled and wired into the production Router. Automated PostgreSQL-backed Plan / Approval / Apply / Rollback API tests have not been run. |
+| Operations API integration tests | Plan / Preview / separate-principal approval / Apply / Verify / Rollback passed through the HTTP API against disposable PostgreSQL 18 using a fake Adapter bridge. This does not verify live-device changes. |
 | Core HA, Jam P2P, DHCP / DNS | Future work. |
 
 Do not assume a capability is usable merely because the API is present. Check the live Adapter capability set on the target deployment and review its network access path and privileges. Do not grant broad container privileges or host networking just to make a capability appear.
@@ -97,19 +98,20 @@ The following checks were run on the integration branch:
 | `cargo fmt --check` | Passed |
 | `cargo check --all-targets --locked` | Passed |
 | `cargo clippy --all-targets --locked -- -D warnings` | Passed |
-| `cargo test --locked` | 39 passed, 0 failed. Two PostgreSQL-dependent tests are ignored in a normal run. |
+| `cargo test --locked` | 39 passed, 0 failed. Three PostgreSQL-dependent tests are ignored in a normal run. |
 | Phase 1 HTTP API integration | Passed on a disposable PostgreSQL 18 database |
-| Phase 2 IPAM API / concurrency integration | Passed on a separate disposable PostgreSQL 18 database |
+| Phase 2 IPAM API / concurrency integration | Passed on the disposable PostgreSQL 18 server |
+| Phase 2 Operations HTTP integration | Passed on the same disposable PostgreSQL 18 server; covers backup, separate-principal approval, Apply, Verify, and Rollback after Verify |
 | Frontend `npm run build` | Passed |
 | `scripts/postgres-backup-restore-check.sh` | Passed on a disposable PostgreSQL 18 server |
 
-Browser E2E, live-device Apply / Rollback, multi-Core Discovery, and PostgreSQL-backed Operations API integration tests were not run.
+Browser E2E, live-device Apply / Rollback, and multi-Core Discovery were not run. The Operations API test uses a fake Adapter bridge and does not verify real-device changes.
 
 ## Next verification steps
 
 1. Confirm the required Adapter and capabilities are available on the target host. The default Compose image is not a host-network management runtime.
 2. Provision the Vault key through a secret-management system and verify it can be restored independently of database backups.
 3. Add isolated network-namespace tests for Linux Native Plan / Backup / Apply / Verify / Rollback.
-4. Add PostgreSQL integration coverage for Operations approval, leases, partial failures, and Rollback.
+4. Extend PostgreSQL integration coverage for Operations partial failures, lease contention, and retry behavior.
 5. Add browser E2E coverage and check navigation / error display on small screens.
 6. Implement a database Lease / Claim for the Discovery scheduler before supporting multiple Core replicas.

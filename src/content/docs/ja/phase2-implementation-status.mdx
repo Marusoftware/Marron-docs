@@ -51,6 +51,7 @@ Migration registry の順序テストを含め、Phase 1 からの連番を確�
 - Plan / Preview、Capability 確認、Validation、影響・事前状態、Plan Digest。
 - 必要な場合の別 Principal による承認、Resource 保護・実行 Lease、明示的な Apply / Verify / Rollback。
 - Agent 3 の Adapter Registry と Operations を繋ぐ本番 `AdapterRegistryOperationsBridge`。
+- PostgreSQL 統合テストで Plan / Preview / 別 Principal 承認 / Apply / Verify / Verify 後の Rollback を確認。Backup payload が API レスポンスへ漏れないことも確認。
 - マップ上の Resource、物理配線、ネットワーク関係、IPAM 情報と View-scoped Group。
 - 6つの表示モード: インフラ全体、物理配線、ネットワーク、Rack、Resource、VLAN / L2Domain。
 - IPAM / Operations / Discovery を含む Svelte UI。
@@ -83,7 +84,7 @@ Migration registry の順序テストを含め、Phase 1 からの連番を確�
 | 外部機器 Adapter | SNMP、NETCONF、RESTCONF、gNMI、ベンダー API 等の実機 Adapter は未実装。 |
 | Network Model への Reconcile | Observation / Drift の保存と判断は実装。Observed State から Network Model を自動更新する仕組みは未実装。 |
 | UI 自動テスト | Vite の本番 Build は実行済み。Frontend の Unit / Component / Browser E2E テスト環境は未整備。 |
-| Operations API 統合テスト | Operations Bridge はコンパイルされ本番 Router に接続済み。DBを使った Plan / Approval / Apply / Rollback API の自動統合テストは未実施。 |
+| Operations API 統合テスト | 使い捨て PostgreSQL 18 と Fake Adapter Bridge による Plan / Preview / 別 Principal 承認 / Apply / Verify / Rollback の HTTP 統合テストに成功。実機変更の検証ではない。 |
 | Core HA、Jam P2P、DHCP / DNS | 後続フェーズ。 |
 
 標準 Compose で Capability が表示されても、実際に操作できると推測してはならない。デプロイ先の Adapter Capability を確認し、ホストのネットワーク権限や接続経路を個別に設計・レビューする。Docker に安易な特権やホストネットワークを付与しない。
@@ -97,19 +98,20 @@ Migration registry の順序テストを含め、Phase 1 からの連番を確�
 | `cargo fmt --check` | 成功 |
 | `cargo check --all-targets --locked` | 成功 |
 | `cargo clippy --all-targets --locked -- -D warnings` | 成功 |
-| `cargo test --locked` | 39 passed、0 failed。PostgreSQL を必要とする2テストは通常実行では ignored |
+| `cargo test --locked` | 39 passed、0 failed。PostgreSQL を必要とする3テストは通常実行では ignored |
 | Phase 1 HTTP API Integration | PostgreSQL 18 の使い捨てDBで成功 |
-| Phase 2 IPAM API / Concurrency Integration | 別の PostgreSQL 18 使い捨てDBで成功 |
+| Phase 2 IPAM API / Concurrency Integration | PostgreSQL 18 の使い捨てDBで成功 |
+| Phase 2 Operations HTTP Integration | 同じ PostgreSQL 18 の使い捨てDBで成功。Apply 前 Backup、別 Principal 承認、Verify、Verify 後 Rollback を確認 |
 | Frontend `npm run build` | 成功 |
 | `scripts/postgres-backup-restore-check.sh` | PostgreSQL 18 の使い捨てサーバーで成功 |
 
-Playwright 等による Browser E2E、実機への Apply / Rollback、複数 Core の Discovery、Operations API のDB統合テストは実行していない。
+Playwright 等による Browser E2E、実機への Apply / Rollback、複数 Core の Discovery は実行していない。Operations API テストは Fake Adapter Bridge を利用しており、実機の変更挙動は検証していない。
 
 ## 次に必要な確認
 
 1. 対象ホストで必要な Adapter と Capability が公開されることを確認する。標準 Compose はホストネットワーク管理用の実行環境ではない。
 2. Vault 鍵を秘密情報管理基盤に登録し、DB Backup と独立して復旧可能にする。
 3. Linux Native Adapter で、隔離したネットワーク名前空間内の Plan / Backup / Apply / Verify / Rollback を追加検証する。
-4. Operations API の承認、Lease、部分失敗、Rollback を PostgreSQL 統合テストで検証する。
+4. Operations API の部分失敗、Lease 競合、再試行時の挙動を PostgreSQL 統合テストで追加検証する。
 5. ブラウザ E2E と小画面での画面遷移・エラー表示を確認する。
 6. 複数 Core をサポートする前に Discovery Scheduler の DB Lease / Claim を実装する。
