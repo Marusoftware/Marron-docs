@@ -43,6 +43,20 @@ A Jam may perform discovery, telemetry collection, local aggregation, permitted 
 | Worker | Executes explicitly permitted tasks |
 | Autonomous | Acts only within a bounded policy scope |
 
+## Device adapters and capabilities
+
+Network-device and server operations use a common Adapter API with multiple execution backends. Core must not infer support solely from protocol names; it checks the capabilities declared by an Adapter and its target device.
+
+Capabilities describe individual operations such as discovery, state retrieval, backup, validation, configuration apply, rollback, verification, and subscription. Reject unsupported operations before execution. Discovery and configuration apply may use different adapters for the same device.
+
+The initial backends are a Linux Native Adapter and an optional Ansible Runner. Ansible is not a mandatory dependency. Future SNMP, NETCONF, RESTCONF, gNMI, and vendor API adapters should fit behind the same boundary.
+
+## Discovery and safe changes
+
+Discovery is limited to Resources and information scopes authorized by the user. Observed State is stored separately from Desired State; differences become Drift or Change Candidates. Discovery results must not unconditionally overwrite managed state.
+
+Configuration changes follow Plan, Preview, approval when required, Apply, and Verify. Record pre-change backups, capability checks, execution results, partial failures, and rollback availability. Protect Resources marked as under human work from ordinary automated changes.
+
 ## Jam-to-Jam peer communication
 
 Peer communication can reduce unnecessary traffic through Core and enable local aggregation, state exchange, and limited continuity during an outage. Peers may span VLANs, subnets, or sites; relay nodes may be used where direct connectivity is unavailable.
