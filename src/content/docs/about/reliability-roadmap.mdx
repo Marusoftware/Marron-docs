@@ -40,8 +40,8 @@ Redundancy must account for failure domains. Two nodes sharing the same power, r
   <Card title="Phase 1 · Foundation" icon="layers">
     Standalone Core, Jam enrollment, Resource / Relation, discovery, basic map, access control, audit, backup, and restore.
   </Card>
-  <Card title="Phase 2 · Safe operations" icon="shield-check">
-    Desired State, Plan / Preview / Apply, approvals, human work tickets, IPAM, rack diagrams, physical connectivity, and plugin APIs.
+  <Card title="Phase 2 · Network management and safe operations" icon="shield-check">
+    Physical and logical network models, IPv4 / IPv6 IPAM, authorized discovery, drift detection, capability-based adapters, safe device changes, and an integrated infrastructure map.
   </Card>
   <Card title="Phase 3 · Distributed" icon="network">
     Jam P2P, local aggregation, bounded autonomy, tenant quotas, and partition-safe coordination.
@@ -51,12 +51,10 @@ Redundancy must account for failure domains. Two nodes sharing the same power, r
   </Card>
 </CardGrid>
 
+See the [Phase 2 Network and IPAM Design](/phase2-network-ipam/) for the detailed model and operating principles.
+
 This is a priority sequence, not a delivery-date commitment.
 
 ## Open design decisions
 
 Final choices remain open for the database, time-series storage, P2P protocol, NAT traversal and relays, Jam key management, quorum / lease / fencing, plugin distribution and signing, and Core HA.
-
-## Language
-
-- [日本語: 信頼性とロードマップ](/ja/about/reliability-roadmap/)
