@@ -47,9 +47,17 @@ VLAN ID はグローバルに一意ではない。同じ ID が異なる機器�
 
 ### L2Domain と VRF
 
-VLAN と L2Domain は別概念とする。VLAN は分割を識別する仕組み・設定であり、L2Domain は実際の L2 通信範囲を表す。同じ VLAN ID でも別 L2Domain の場合があり、複数機器の VLAN が一つの L2Domain を構成する場合もある。
+VLAN と L2Domain は別概念である。VLAN は分割識別子・設定、L2Domain は実際の L2 通信範囲を表す。
 
-VRF は L3 のルーティングテーブルを分離する概念であり、L2Domain とは独立して管理する。同一のアドレス帯を異なる VRF で再利用できる。RD / Route Target は必要に応じて拡張する。
+Marron では **VRF Domain** と **VRF Instance** を区別する。
+
+- **VRF Domain** は複数ネットワーク機器にまたがる論理 VRF の管理単位。
+- **VRF Instance** は個々の Resource / 機器上に存在する VRF の実体。1つの Instance は1つの Resource に属し、1つの Domain を参照する。
+- 複数 Resource 上の Instance が同じ Domain を参照することで、機器をまたぐ論理 VRF を表現する。
+- Interface の interfaces.vrf_id は機器ローカルな VRF Instance を参照する。IPAM の Prefix / Assignment / special group が使うのは VRF Domain であり、API では vrf_domain_id を使う。IPAM 内部に互換目的で残る vrf_id という名前を Instance ID と解釈してはならない。
+- Instance の Domain は Interface が参照中は変更できない。移動には明示的なトポロジー / IPAM 移行が必要。
+
+NULL Domain はテナントの Default / Global VRF という1つのスコープであり、ワイルドカードではない。RD / Route Target は現行実装外である。
 
 ### 物理接続
 
@@ -64,6 +72,16 @@ Prefix、IPAddress、IPAssignment を中心に、Interface への複数アドレ
 IPAssignment は Interface だけでなく、アドレスの有効な L2Domain と VRF を明示できるようにする。リンクローカル IPv6 のスコープなど、通常のユニキャストと異なる意味を持つアドレスも区別する。
 
 VRRP、Anycast、Multicast は通常の IP 重複ルールに例外を埋め込まず、専用の Group / Membership モデルで表現する。実機設定の完全対応範囲は Adapter の Capability として明示する。
+
+### IPAM の実際のスコープと制約
+
+IPAssignment は Interface、L2Domain、VRF Domain、IPAddress を関連付ける。指定 L2Domain は Interface の membership に登録済みでなければならず、Assignment の VRF Domain は Interface の VRF Instance が参照する Domain と一致しなければならない。1つの Interface に複数の IPAssignment を作成できる。
+
+ユニキャスト重複判定キーはテナント内の (L2Domain, VRF Domain, IPAddress)。同一 L2Domain・同一 VRF Domain では別 Interface / Resource をまたいでも重複割り当て不可。L2Domain または VRF Domain が異なれば同じアドレスを再利用できる。NULL Domain 同士は同じ Default / Global VRF として比較する。PostgreSQL の NULLS NOT DISTINCT 一意インデックスが並行登録も含めた最終ガードとなり、トリガーは Interface / L2 membership / VRF Domain / Prefix scope を検証する。
+
+IPAddress はテナント内でアドレス文字列ごとに1レコードであり、スコープごとの利用は Assignment / Group が表す。Prefix は IPv4 / IPv6 CIDR、IPAddress はホストアドレスである。Prefix の L2Domain が NULL なら複数 L2Domain で利用できるテナントスコープとなる。
+
+通常 Assignment は Unicast のみ。VRRP / Anycast / Multicast は専用 Group / Member モデルを使う。VRRP は1グループに複数仮想アドレスを持てるが、グループ内のアドレスファミリーは統一される。Group とメンバー Interface は L2Domain / VRF Domain の整合性検証を受ける。これは IPAM データモデルであり、実機設定やプロトコル動作の自動対応を意味しない。
 
 ## Discovery、Observation、Drift
 
@@ -111,6 +129,13 @@ Rollback が可能な場合は実行できるようにし、不能な場合は�
 Phase 2 の初期実装では、共通モデル、IPAM、Capability ベース Adapter、Linux Native Adapter、Ansible Runner、許可制 Discovery、Observation / Drift、Plan / Apply / Verify、統合 UI を優先する。
 
 Kea、PowerDNS 等の DHCP / DNS 統合、全ベンダー機器の設定対応、Jam P2P、Core HA は拡張可能な境界を用意した上で後続フェーズとする。未実装の機能を完成済みとして扱わない。
+
+## 将来構想（Phase 2 実装済みではない項目）
+
+- **手動作業計画・履歴:** Resource Protection は自動操作から保護する仕組みであり、複数 Resource の作業計画、担当者、予定期間、進捗、完了、履歴を管理する WorkPlan / Maintenance ではない。将来これらを記録し、作業中 Resource の Protection と連携させる。
+- **IPAM Provider:** 組み込み IPAM を標準とし、将来 IpamProvider 共通契約と外部 Provider を検討する。他サブシステムは組み込み DB 構造へ直接依存しない境界を目指す。
+- **Plugin System:** AdapterRegistry は Adapter の登録・選択機構であり汎用 Plugin 基盤ではない。登録・配布、バージョン互換性、権限 / Capability、Enable / Disable、実行分離、Plugin API / Lifecycle は将来課題。
+- **Core HA / Jam P2P:** Core クラスタ、役割分担、フェイルオーバー、Migration 協調、Jam Agent 間 P2P / 冗長化、中央 Core への監視通信削減は将来構想。Discovery Lease / Operation Lock は基盤候補だが HA / P2P を実現しない。Jam は完全な任意機能であり、Jam なしでも基本機能を成立させる。
 
 ## 関連文書
 

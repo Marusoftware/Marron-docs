@@ -55,6 +55,20 @@ See the [Phase 2 Network and IPAM Design](/phase2-network-ipam/) for the detaile
 
 This is a priority sequence, not a delivery-date commitment.
 
+## Future design: work plans and Resource Protection
+
+Resource Protection prevents automated operations from acting on protected Resources; it does not manage work plans or history. Future WorkPlan / Maintenance models should coordinate multiple Resources and record assignees, scheduled dates / windows, progress, completion, work history, and audit records, while coordinating Resource Protection. This is not implemented in Phase 2.
+
+## Future design: IPAM providers and Plugin System
+
+Keep built-in IPAM as the standard provider while considering a common IpamProvider interface for external providers. Other subsystems should use an IPAM service boundary rather than depend on the built-in database schema. External providers are not implemented.
+
+AdapterRegistry registers/selects Adapters; it is not a general Plugin System. Plugin registration/distribution, version compatibility, permissions / capabilities, enable/disable, execution isolation, and Plugin API / lifecycle remain future work.
+
+## Future design: Core HA and Jam P2P
+
+Consider optional multi-Core deployments, role coordination, failover, and coordinated database migrations. Jam remains completely optional. Future Agent-to-Agent P2P / redundancy and local aggregation should reduce unnecessary monitoring traffic through Core while preserving core functionality without Jam. Discovery Lease / Operation Lock may be foundations but do not implement HA, database replication, P2P, or failover.
+
 ## Open design decisions
 
 Final choices remain open for the database, time-series storage, P2P protocol, NAT traversal and relays, Jam key management, quorum / lease / fencing, plugin distribution and signing, and Core HA.

@@ -7,111 +7,75 @@ sidebar:
 
 # Phase 2 実装状況
 
-**確認日:** 2026年12月2日
-**対象:** Marron の `codex/phase2-integration` ブランチ
+**確認日:** 2026年12月3日  
+**対象:** Marron codex/phase2-integration（PR #2）
 
-このページは [Phase 2 ネットワーク・IPAM設計](/ja/phase2-network-ipam/) と統合実装を照合した結果である。ここに記載した機能のうち、テストや実機で確認していないものは完成扱いにしない。
-
-## 統合したMigration
-
-Phase 1 の Migration 0001〜0006 の後に、次の順序で登録されている。
+## Migration
 
 | Migration | 内容 | 状態 |
 | --- | --- | --- |
-| `0007_network_model.sql` | Interface、Port、Binding、VRF、L2Domain、VLAN、物理Connection | 統合済み |
-| `0008_ipam.sql` | Prefix、IPAddress、Assignment、VRRP、Anycast、Multicast | 統合済み。0007に依存 |
-| `0009_device_adapters_discovery.sql` | Credential、Discovery Authorization、Observation、Snapshot、Desired State、Drift、Backup | 統合済み |
-| `0010_operations.sql` | Plan、Step、Approval、Run、Resource Lock、Protection | 統合済み |
-| `0011_map_groups.sql` | Map View の Resource / VLAN / L2Domain グループ | 統合済み |
+| 0007 | Network Model: Interface、Port、VRF Instance、L2Domain、VLAN、物理 Connection | 統合済み |
+| 0008 | IPAM: Prefix、IPAddress、Assignment、VRRP、Anycast、Multicast | 統合済み |
+| 0009 | Device Adapter / Discovery、Credential、Observation、Snapshot、Desired State、Drift、Backup | 統合済み |
+| 0010 | Operations: Plan、Approval、Run、Resource Lock / Protection | 統合済み |
+| 0011 | Map Groups | 統合済み |
+| 0012 | VRF Domain 移行、Bridge / Bond と IPAM の整合性修正 | 統合済み |
+| 0013 | Bridge / Bond source-side trigger、Discovery lease owner UUID | 統合済み |
 
-Migration registry の順序テストを含め、Phase 1 からの連番を確認している。Agent間で同じ責務を持つネットワーク・IPAM・Adapter・Operation テーブルは見つかっていない。IPAM は Network Model の `interfaces`、`l2_domains`、`vrfs` を参照し、独自のネットワーク台帳を作らない。
+Migration registry は src/migration/mod.rs、順序テストは src/migration_tests.rs。IPAM は Network Model の共通テーブルを参照する。
 
-## 実装済みの範囲
+## Network Model と IPAM
 
-### Network Model と IPAM
+- Interface は Resource に属し、interfaces.vrf_id は機器ローカルな VRF Instance を参照する。
+- vrf_domains は論理 VRF Domain、vrfs は Resource ごとの VRF Instance。複数 Resource の Instance が同じ Domain を共有できる。
+- Migration 0012 は既存 VRF を同じ UUID の Domain に一対一で移行し、IPAM 外部キーを Domain に付け替えた。
+- IPAM API の vrf_domain_id は論理 Domain。互換フィールド / DB カラムの vrf_id は IPAM 文脈では Domain を意味する。
+- IPv4 / IPv6 Prefix、IPAddress、複数 Interface Assignment を実装。
+- Assignment の L2Domain は Interface membership と一致し、VRF Domain は Interface Instance が参照する Domain と一致する。
+- Unicast 重複判定はテナント内の (L2Domain, VRF Domain, IPAddress)。同一 L2Domain・Domain 内は Resource / Interface をまたいで重複不可。異なる L2Domain または Domain では再利用可。NULL Domain は Default / Global VRF として同一スコープ。
+- PostgreSQL NULLS NOT DISTINCT 一意インデックス、テナント単位書き込みロック、検証トリガーで競合とスコープ整合性を保護。
+- 通常 Assignment は Unicast のみ。VRRP / Anycast / Multicast は専用 Group / Membership モデル。VRRP は複数仮想アドレスを持てるが、グループ内 Address Family は統一。
+- ip_addresses はテナント内のアドレス文字列ごとに一意なレコード。スコープごとの利用は Assignment / Group が表す。
 
-- Resource に紐付く Interface と物理 Port、任意の InterfacePortBinding。
-- 型付き Interface Relation、Bridge VLAN Membership、L2Domain、VRF、VLAN。
-- Cable と Port 間 Connection。座標・配置データは既存 Map View Layout に保持する。
-- IPv4 / IPv6 Prefix、IPAddress、複数 Interface Assignment。
-- L2Domain と VRF のスコープに基づく Unicast 重複制御。PostgreSQL の一意制約とトリガーで同時登録も保護する。
-- VRRP、Anycast、Multicast の専用 Group / Membership モデル。
+## Adapter、Discovery、Operations、Map
 
-### Adapter、Discovery、Drift
+- DeviceAdapter / AdapterRegistry を実装。これは Adapter 登録・選択機構であり汎用 Plugin System ではない。
+- Linux Native は iproute2 / bridge による読み取りと、条件付き MTU / Link State 変更を提供。
+- Ansible Runner は読み取り Discovery / state collection と Verify に限定。安全な汎用 Preview を保証できないため ansible_preview_unavailable を返し、config.validate / config.apply を公開しない。Apply / Backup / Rollback は利用不可。
+- Discovery Authorization、暗号化 Credential、Observation / Snapshot / Desired State / Drift。Polling は bounded、最小間隔5分、Push Subscription は未実装。
+- Discovery Lease は UUID owner token を使い、結果保存と scheduler 更新時に期限・所有者を同一トランザクションで検証。PostgreSQL race test で古い Worker の遅延書き込み拒否を確認。
+- Operations は Plan / Preview / 別 Principal 承認 / Apply / Verify / Rollback、Resource Protection、Lease を持つ。Preview 時の Authorization target fingerprint を後続フェーズでも検証。
+- Map は overview / physical wiring / network / rack / Resource / VLAN・L2Domain の6モードと View-scoped Group。
 
-- `DeviceAdapter` と共通 `AdapterRegistry`。
-- Linux Native Adapter による `iproute2` / `bridge` ベースの Interface、Address、Route、VLAN 読み取り。
-- Linux Native の MTU / Link State 変更、検証、Runtime Backup / Rollback。変更 Capability は権限とネットワーク管理サービスの状態に応じて動的に公開する。
-- 任意の Ansible Runner。Playbook の Check Mode / Diff、Apply、Verify と出力の秘密情報マスキング。
-- Resource ごとの Discovery Authorization、暗号化 Credential、Observation、Snapshot、Desired State、Drift Candidate。
-- Accept / Ignore / Investigate / Plan hand-off。
+## API
 
-### Operations と統合マップ
+すべて /api/v1 配下。Network Model: /interfaces、/ports、/interface-relations、/vrf-domains、/vrfs、/l2-domains、/vlans、membership、/cables、/connections。IPAM: /ipam/prefixes、/ipam/addresses、/ipam/assignments、/ipam/search、/ipam/vrrp-groups、/ipam/anycast-groups、/ipam/multicast-groups。Adapter / Discovery、Operations、Map Groups API も実装。API の存在は実機 Capability を保証しない。
 
-- Plan / Preview、Capability 確認、Validation、影響・事前状態、Plan Digest。
-- 必要な場合の別 Principal による承認、Resource 保護・実行 Lease、明示的な Apply / Verify / Rollback。
-- Agent 3 の Adapter Registry と Operations を繋ぐ本番 `AdapterRegistryOperationsBridge`。
-- PostgreSQL 統合テストで Plan / Preview / 別 Principal 承認 / Apply / Verify / Verify 後の Rollback を確認。Backup payload が API レスポンスへ漏れないことも確認。
-- マップ上の Resource、物理配線、ネットワーク関係、IPAM 情報と View-scoped Group。
-- 6つの表示モード: インフラ全体、物理配線、ネットワーク、Rack、Resource、VLAN / L2Domain。
-- IPAM / Operations / Discovery を含む Svelte UI。
+## 将来項目（Phase 2 未実装）
 
-## API の範囲
+- WorkPlan / Maintenance: Resource Protection は保護状態であり、複数 Resource の作業計画、担当者、予定期間、進捗、完了、履歴を管理しない。
+- IPAM Provider 差し替え: 現在は組み込み IPAM のみ。外部 Provider / IpamProvider は未実装。
+- 汎用 Plugin System: AdapterRegistry を超える登録・互換性・権限・隔離実行・Lifecycle 管理は未実装。
+- Core HA / Jam P2P: Core クラスタ、フェイルオーバー、Agent 間 P2P / 冗長化は未実装。Lease / Lock は HA / P2P の証明ではない。Jam は任意機能であり基本機能は Jam なしで成立させる。
 
-すべて `/api/v1` 配下。Core API は既存 Bearer 認証と Tenant / Resource 単位の Policy を使用する。IPAM Router も独自の Bearer 認証・IPAM Policy を確認する。
+## 実行環境と制約
 
-| 分野 | 主な API |
-| --- | --- |
-| Network Model | `/interfaces`、`/ports`、`/interface-relations`、`/vrfs`、`/l2-domains`、`/vlans`、`/interface-l2-domain-memberships`、`/bridge-vlan-memberships`、`/cables`、`/connections` |
-| IPAM | `/ipam/prefixes`、`/ipam/addresses`、`/ipam/assignments`、`/ipam/search`、`/ipam/vrrp-groups`、`/ipam/anycast-groups`、`/ipam/multicast-groups` |
-| Adapter / Discovery | `/adapters`、`/device-credentials`、`/discovery/authorizations`、`/resources/{id}/observations`、`/resources/{id}/snapshots`、`/resources/{id}/desired-state`、`/resources/{id}/drift`、`/drift/{id}/decision`、`/resources/{id}/config-backups` |
-| Operations | `/operations/plans`、`/operations/plans/{id}/preview`、`/approvals`、`/apply`、`/verify`、`/rollback`、`/operations/protections` |
-| Map Groups | `/map-views/{id}/groups`、`/map-groups/{id}`、`/map-groups/{id}/members` |
+Default Core image は最小 Debian、UID 10001。iproute2 / bridge を含まず host network namespace を共有しない。Linux Native の変更は MTU / Link State に限定され、CAP_NET_ADMIN とネットワーク管理サービスの状態確認が必要。Credential 暗号化には MARRON_CREDENTIAL_MASTER_KEY または権限0600以下の MARRON_CREDENTIAL_MASTER_KEY_FILE が必要。外部 SNMP / NETCONF / RESTCONF / gNMI / vendor Adapter、Network Model auto-reconciliation、DHCP / DNS、Push Subscription は未実装。
 
-操作の可否は Adapter が報告する Capability で判断する。API が存在することは、接続先機器でその操作が使えることを意味しない。
-
-## 運用条件と未実装範囲
-
-次の項目は Phase 2 の設計全体に対して未完了、または実行環境に依存する。
-
-| 項目 | 現在の状態 |
-| --- | --- |
-| 標準 Compose での Linux Adapter | Core イメージは最小 Debian で UID 10001 実行。`iproute2` / `bridge` は同梱せず、ホストのネットワーク名前空間にも接続しない。標準構成でホストネットワーク管理はできない。 |
-| Linux Native の変更 | MTU と Link State に限定。Apply / Rollback は `CAP_NET_ADMIN` と、NetworkManager 等の競合サービスがないことを確認できた場合のみ。 |
-| Ansible Runner | `config.validate` / `config.apply` / `config.verify` を提供。`state.read` / Backup / Rollback がないため、Operations の全ライフサイクルには未対応。Ansible と許可された Playbook root の設定も必要。 |
-| Credential Vault | `MARRON_CREDENTIAL_MASTER_KEY` または権限 `0600` 以下の `MARRON_CREDENTIAL_MASTER_KEY_FILE` が必要。Compose は鍵を自動生成・設定しない。鍵はDB Backupと別に安全に保管する。 |
-| Discovery の複数 Core | Scheduler はプロセス内 Polling。複数 Core での重複実行を防ぐ DB Lease / Claim は未実装。Push Subscription も未対応。 |
-| 外部機器 Adapter | SNMP、NETCONF、RESTCONF、gNMI、ベンダー API 等の実機 Adapter は未実装。 |
-| Network Model への Reconcile | Observation / Drift の保存と判断は実装。Observed State から Network Model を自動更新する仕組みは未実装。 |
-| UI 自動テスト | Vite の本番 Build は実行済み。Frontend の Unit / Component / Browser E2E テスト環境は未整備。 |
-| Operations API 統合テスト | 使い捨て PostgreSQL 18 と Fake Adapter Bridge による Plan / Preview / 別 Principal 承認 / Apply / Verify / Rollback の HTTP 統合テストに成功。実機変更の検証ではない。 |
-| Core HA、Jam P2P、DHCP / DNS | 後続フェーズ。 |
-
-標準 Compose で Capability が表示されても、実際に操作できると推測してはならない。デプロイ先の Adapter Capability を確認し、ホストのネットワーク権限や接続経路を個別に設計・レビューする。Docker に安易な特権やホストネットワークを付与しない。
-
-## 検証結果
-
-統合ブランチ上で次を確認した。
+## 2026年12月3日の検証
 
 | 検証 | 結果 |
 | --- | --- |
-| `cargo fmt --check` | 成功 |
-| `cargo check --all-targets --locked` | 成功 |
-| `cargo clippy --all-targets --locked -- -D warnings` | 成功 |
-| `cargo test --locked` | 39 passed、0 failed。PostgreSQL を必要とする3テストは通常実行では ignored |
-| Phase 1 HTTP API Integration | PostgreSQL 18 の使い捨てDBで成功 |
-| Phase 2 IPAM API / Concurrency Integration | PostgreSQL 18 の使い捨てDBで成功 |
-| Phase 2 Operations HTTP Integration | 同じ PostgreSQL 18 の使い捨てDBで成功。Apply 前 Backup、別 Principal 承認、Verify、Verify 後 Rollback を確認 |
-| Frontend `npm run build` | 成功 |
-| `scripts/postgres-backup-restore-check.sh` | PostgreSQL 18 の使い捨てサーバーで成功 |
+| cargo fmt --all -- --check | 成功 |
+| cargo check --offline --all-targets --locked | 成功 |
+| cargo clippy --offline --all-targets --locked -- -D warnings | 成功 |
+| cargo test --offline --all-targets --locked | 51 passed、0 failed、6 ignored |
+| bash scripts/test-integration.sh | 使い捨て PostgreSQL 18 上の5つの統合テスト成功 |
+| Ansible focused unit tests | Host binding、ambiguity rejection、Preview unavailable 成功 |
+| git diff --check | 成功 |
 
-Playwright 等による Browser E2E、実機への Apply / Rollback、複数 Core の Discovery は実行していない。Operations API テストは Fake Adapter Bridge を利用しており、実機の変更挙動は検証していない。
+統合テストは Phase 1 HTTP API、Phase 2 IPAM HTTP API、Operations HTTP API、Discovery lease-owner race、Migration 0013 Up / Down / re-Up。DB は使い捨て PostgreSQL、Operations は Fake Adapter Bridge で実機変更なし。
 
-## 次に必要な確認
+## 未実施・未検証
 
-1. 対象ホストで必要な Adapter と Capability が公開されることを確認する。標準 Compose はホストネットワーク管理用の実行環境ではない。
-2. Vault 鍵を秘密情報管理基盤に登録し、DB Backup と独立して復旧可能にする。
-3. Linux Native Adapter で、隔離したネットワーク名前空間内の Plan / Backup / Apply / Verify / Rollback を追加検証する。
-4. Operations API の部分失敗、Lease 競合、再試行時の挙動を PostgreSQL 統合テストで追加検証する。
-5. ブラウザ E2E と小画面での画面遷移・エラー表示を確認する。
-6. 複数 Core をサポートする前に Discovery Scheduler の DB Lease / Claim を実装する。
+Linux Native network-namespace E2E は unshare --net が Operation not permitted となり未実施。Browser E2E は自動化スイートがなく未実施。今回の worktree では frontend/node_modules がなく Frontend build 未再実行。PR HEAD の CI check は報告なし。持続的な複数 Core 運用と live-device Apply / Verify / Rollback は未検証。

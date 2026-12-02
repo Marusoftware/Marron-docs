@@ -47,9 +47,17 @@ VLAN IDs are not globally unique. The same ID may exist in different device or b
 
 ### L2Domain and VRF
 
-VLAN and L2Domain are distinct. A VLAN is an identifier/configuration used for segmentation; an L2Domain represents the actual Layer 2 broadcast domain. The same VLAN ID may exist in separate L2 domains, while VLANs across multiple devices may participate in one L2 domain.
+VLAN and L2Domain are distinct: VLAN is a segmentation identifier/configuration, while L2Domain is the actual Layer 2 broadcast domain.
 
-VRF represents Layer 3 routing-table separation and is independent of L2Domain. The same address space may be reused in different VRFs. RD and Route Target support can be added where needed.
+Marron distinguishes a **VRF Domain** from a **VRF Instance**:
+
+- A **VRF Domain** is the logical VRF management scope that may span multiple network devices.
+- A **VRF Instance** is the concrete VRF on one Resource / device. Each Instance belongs to one Resource and references one Domain.
+- Instances on multiple Resources may reference the same Domain to represent one logical VRF across devices.
+- interfaces.vrf_id references the device-local VRF Instance. IPAM Prefixes / Assignments / special groups use the logical VRF Domain, exposed by the API as vrf_domain_id. A legacy IPAM field name vrf_id must not be interpreted as an Instance ID.
+- An Instance's Domain cannot be changed while Interfaces reference it. Moving it requires an explicit topology / IPAM migration.
+
+A NULL Domain means the tenant's single Default / Global VRF scope, not a wildcard. RD / Route Target is outside the current implementation.
 
 ### Physical connectivity
 
@@ -64,6 +72,16 @@ Ordinary unicast addresses must be unique within the same L2Domain and VRF. The 
 IPAssignment must identify the effective L2Domain and VRF context, rather than relying only on the Interface reference. Distinguish special address semantics such as IPv6 link-local scope.
 
 Represent VRRP, Anycast, and Multicast with dedicated group and membership models instead of embedding exceptions into ordinary IP uniqueness rules. The actual device-configuration support for each feature must be declared through Adapter capabilities.
+
+### Implemented IPAM scope and constraints
+
+An IPAssignment relates an Interface, L2Domain, VRF Domain, and IPAddress. The selected L2Domain must already be an Interface membership, and the Assignment's VRF Domain must match the Domain referenced by the Interface's VRF Instance. One Interface can have multiple IPAssignments.
+
+The tenant-scoped unicast duplicate key is (L2Domain, VRF Domain, IPAddress). Duplicate assignments across Interfaces / Resources are rejected within the same L2Domain and VRF Domain. The same address may be reused when either scope differs. Two NULL Domains are the same Default / Global VRF. A PostgreSQL unique index using NULLS NOT DISTINCT is the final concurrency guard; triggers validate Interface / L2 membership / VRF Domain / Prefix scope.
+
+An IPAddress has one row per address string within a tenant; Assignments / Groups represent scoped use. Prefixes use IPv4 / IPv6 CIDR, while IPAddress stores a host address. A Prefix with NULL L2Domain is tenant-scoped and can be used across L2Domains.
+
+Ordinary Assignments accept Unicast only. VRRP / Anycast / Multicast use dedicated Group / Member models. A VRRP group may contain multiple virtual addresses, but all addresses in one group must use the same address family. Groups and member Interfaces are validated against L2Domain / VRF Domain. This is an IPAM data model, not proof of automatic device configuration or protocol operation.
 
 ## Discovery, Observation, and Drift
 
@@ -111,6 +129,13 @@ Keep map coordinates and layout data separate from actual network configuration.
 Prioritize the common models, IPAM, capability-based adapters, Linux Native Adapter, Ansible Runner, authorized discovery, Observation / Drift, Plan / Apply / Verify, and integrated UI in the initial Phase 2 implementation.
 
 DHCP / DNS integrations such as Kea and PowerDNS, full vendor-device coverage, Jam P2P, and Core HA remain future extensions. Keep extension boundaries ready, but do not report unimplemented functionality as complete.
+
+## Future design work (not implemented in Phase 2)
+
+- **Manual work plans and history:** Resource Protection prevents automated operations; it is not a WorkPlan / Maintenance system for multi-Resource plans, assignees, scheduled windows, progress, completion, and history. Future models should record this work and coordinate Resource Protection.
+- **IPAM providers:** Built-in IPAM is the current standard. A future IpamProvider contract may allow external providers. Other subsystems should depend on a service boundary, not the built-in database schema.
+- **Plugin system:** AdapterRegistry registers/selects Adapters; it is not a general plugin platform. Registration/distribution, version compatibility, permissions / capabilities, enable/disable, execution isolation, and Plugin API / lifecycle remain future work.
+- **Core HA / Jam P2P:** Core clustering, role coordination, failover, coordinated migrations, Jam-to-Jam P2P / redundancy, and reducing monitoring traffic through Core are future goals. Discovery Lease / Operation Lock may be foundations but do not implement HA / P2P. Jam remains optional and core functionality must work without it.
 
 ## Related documentation
 
