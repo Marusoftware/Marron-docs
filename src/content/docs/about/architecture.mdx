@@ -77,6 +77,12 @@ Start with one Core and any number of optional Jam agents. A future deployment m
 
 If Core is temporarily unavailable, existing services and pre-authorized local Jam functions should continue where possible. State differences can be synchronized after recovery.
 
+## Implementation status versus target architecture
+
+This page also describes the target architecture. The current Phase 2 AdapterRegistry registers/selects Device Adapters; it is not a general Plugin System providing plugin distribution, compatibility, permissions, isolated execution, or lifecycle management. A general plugin platform remains future work.
+
+Jam-to-Jam P2P and Core HA / clustering are also future goals, not current implementation capabilities. Discovery Lease and Operation Lock may become coordination foundations, but they do not implement HA / P2P. Jam is completely optional, and Core's basic functionality must remain usable without it.
+
 ## Open design decisions
 
 The concrete P2P protocol, NAT traversal and relay strategy, Jam identity and key lifecycle, quorum / lease / fencing mechanisms, plugin distribution and signing, and Core HA architecture require implementation-stage evaluation.
