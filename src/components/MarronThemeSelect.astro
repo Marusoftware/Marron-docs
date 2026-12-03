@@ -1,0 +1,130 @@
+---
+const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
+const label = isJapanese ? 'カラーテーマ' : 'Color theme';
+---
+
+<marron-theme-select class="marron-theme-select">
+  <label>
+    <span class="marron-theme-icon" aria-hidden="true">◐</span>
+    <span class="sr-only">{label}</span>
+    <select data-marron-theme-select aria-label={label} autocomplete="off">
+      <option value="auto">{isJapanese ? 'システム設定' : 'Auto'}</option>
+      <option value="light">{isJapanese ? 'ライト' : 'Light'}</option>
+      <option value="dark">{isJapanese ? 'ダーク' : 'Dark'}</option>
+      <option value="anime">{isJapanese ? 'アニメ（つくは）' : 'Anime (Tukuha)'}</option>
+    </select>
+    <span class="marron-theme-caret" aria-hidden="true">⌄</span>
+  </label>
+</marron-theme-select>
+
+<script is:inline>
+  try {
+    if (localStorage.getItem('marron-docs-theme') === 'anime') {
+      document.documentElement.dataset.marronTheme = 'anime';
+    }
+  } catch {}
+</script>
+
+<script>
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: light)');
+  const selects = () => Array.from(document.querySelectorAll<HTMLSelectElement>('[data-marron-theme-select]'));
+  const readPreference = () => {
+    try {
+      return localStorage.getItem('starlight-theme') || 'auto';
+    } catch {
+      return 'auto';
+    }
+  };
+  const isAnimeSelected = () => {
+    try {
+      return localStorage.getItem('marron-docs-theme') === 'anime';
+    } catch {
+      return false;
+    }
+  };
+  const syncSelects = (value: string) => selects().forEach((select) => { select.value = value; });
+  const applyStandardTheme = (theme: 'auto' | 'dark' | 'light') => {
+    delete root.dataset.marronTheme;
+    delete root.dataset.marronBackdrop;
+    root.dataset.theme = theme === 'auto' ? (media.matches ? 'light' : 'dark') : theme;
+    try {
+      localStorage.removeItem('marron-docs-theme');
+      localStorage.setItem('starlight-theme', theme === 'auto' ? '' : theme);
+    } catch {
+      // The current page still changes when browser storage is unavailable.
+    }
+    syncSelects(theme);
+  };
+  const applyAnimeTheme = () => {
+    root.dataset.marronTheme = 'anime';
+    try {
+      localStorage.setItem('marron-docs-theme', 'anime');
+    } catch {
+      // The current page still changes when browser storage is unavailable.
+    }
+    syncSelects('anime');
+  };
+
+  const initialTheme = readPreference();
+  if (isAnimeSelected()) {
+    applyAnimeTheme();
+  } else {
+    applyStandardTheme(initialTheme === 'dark' || initialTheme === 'light' ? initialTheme : 'auto');
+  }
+
+  selects().forEach((select) => {
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value === 'anime') applyAnimeTheme();
+      else if (value === 'dark' || value === 'light' || value === 'auto') applyStandardTheme(value);
+    });
+  });
+
+  media.addEventListener('change', () => {
+    if (!isAnimeSelected() && readPreference() === 'auto') {
+      root.dataset.theme = media.matches ? 'light' : 'dark';
+    }
+  });
+</script>
+
+<style>
+  @layer starlight.core {
+    .marron-theme-select label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      color: var(--sl-color-gray-2);
+    }
+    .marron-theme-select label:hover {
+      color: var(--sl-color-white);
+    }
+    .marron-theme-icon {
+      position: absolute;
+      inset-inline-start: 0;
+      pointer-events: none;
+      font-size: 0.9rem;
+    }
+    .marron-theme-caret {
+      position: absolute;
+      inset-inline-end: 0;
+      pointer-events: none;
+      font-size: 1.1rem;
+    }
+    .marron-theme-select select {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--sl-text-sm);
+      padding: 0.625rem 1.5rem 0.625rem 1.25rem;
+      width: 9.5rem;
+    }
+    .marron-theme-select option {
+      background: var(--sl-color-bg-nav);
+      color: var(--sl-color-gray-1);
+    }
+  }
+</style>

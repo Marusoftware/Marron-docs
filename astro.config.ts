@@ -20,7 +20,7 @@ export default defineConfig({
       favicon: "favicon.svg",
       customCss: ['./src/styles/anime-theme.css'],
       components: {
-        SocialIcons: './src/components/MarronSocialIcons.astro',
+        ThemeSelect: './src/components/MarronThemeSelect.astro',
         Footer: './src/components/MarronFooter.astro',
       },
       editLink: {
