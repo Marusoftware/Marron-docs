@@ -43,7 +43,7 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
         home: "Hi! I'm Tukuha. Let's explore the Marron documentation together!",
         default: 'If you are unsure where to go next, try finding a related topic in the navigation on the left.'
       };
-      let key = 'default';
+      let key: keyof typeof messages = 'default';
       if (/install|getting-started|quickstart|quick-start|setup/.test(path)) key = 'start';
       else if (/architecture|concept|design/.test(path)) key = 'architecture';
       else if (/ipam|address-management/.test(path)) key = 'ipam';
