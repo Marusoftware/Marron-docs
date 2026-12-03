@@ -1,0 +1,68 @@
+/* The anime theme is independent from Starlight's light/dark preference. */
+:root[data-marron-theme='anime'] {
+  --sl-color-accent-low: #4b2b1d;
+  --sl-color-accent: #e58a2d;
+  --sl-color-accent-high: #ffd49a;
+}
+
+:root[data-theme='light'][data-marron-theme='anime'] {
+  --sl-color-accent-low: #ffead0;
+  --sl-color-accent: #bd641d;
+  --sl-color-accent-high: #693519;
+}
+
+.marron-tukuha {
+  display: none;
+}
+
+:root[data-marron-theme='anime'] .marron-tukuha {
+  position: fixed;
+  z-index: 5;
+  right: clamp(0.5rem, 2vw, 1.5rem);
+  bottom: 0;
+  display: flex;
+  width: clamp(76px, 10vw, 140px);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 8px rgb(71 38 20 / 18%));
+}
+
+.marron-tukuha img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.marron-tukuha span {
+  border: 1px solid #e9b777;
+  border-radius: 999px;
+  background: rgb(255 248 236 / 94%);
+  color: #693519;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  padding: 0.12rem 0.55rem;
+}
+
+@media (max-width: 40rem) {
+  :root[data-marron-theme='anime'] .marron-tukuha {
+    right: 0.25rem;
+    width: 76px;
+  }
+
+  .marron-tukuha span {
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-marron-theme='anime'] .marron-tukuha img {
+    animation: tukuha-arrive 500ms ease-out both;
+  }
+
+  @keyframes tukuha-arrive {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

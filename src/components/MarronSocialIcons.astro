@@ -1,0 +1,84 @@
+---
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+
+const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
+const standardLabel = isJapanese ? 'アニメテーマに切り替え' : 'Switch to anime theme';
+const animeLabel = isJapanese ? '標準テーマに切り替え' : 'Switch to standard theme';
+---
+
+<div class="marron-header-tools">
+  <button
+    class="marron-theme-toggle"
+    type="button"
+    data-marron-theme-toggle
+    data-standard-label={standardLabel}
+    data-anime-label={animeLabel}
+    aria-label={standardLabel}
+    aria-pressed="false"
+  >
+    {isJapanese ? 'アニメテーマ' : 'Anime theme'}
+  </button>
+  <Default><slot /></Default>
+</div>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-marron-theme-toggle]');
+  if (toggle) {
+    const root = document.documentElement;
+    const storageKey = 'marron-docs-theme';
+    const applyTheme = (theme: 'standard' | 'anime') => {
+      if (theme === 'anime') root.dataset.marronTheme = 'anime';
+      else delete root.dataset.marronTheme;
+      toggle.setAttribute('aria-pressed', String(theme === 'anime'));
+      toggle.textContent = theme === 'anime' ? toggle.dataset.standardLabel ?? 'Standard theme' : toggle.dataset.animeLabel ?? 'Anime theme';
+      toggle.setAttribute('aria-label', toggle.textContent);
+      toggle.title = toggle.textContent;
+    };
+
+    let savedTheme: string | null = null;
+    try {
+      savedTheme = localStorage.getItem(storageKey);
+    } catch {
+      // Keep the standard theme when browser storage is unavailable.
+    }
+    applyTheme(savedTheme === 'anime' ? 'anime' : 'standard');
+
+    toggle.addEventListener('click', () => {
+      const nextTheme = root.dataset.marronTheme === 'anime' ? 'standard' : 'anime';
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem(storageKey, nextTheme);
+      } catch {
+        // The current page still switches even when persistence is unavailable.
+      }
+    });
+  }
+</script>
+
+<style>
+  .marron-header-tools {
+    display: contents;
+  }
+
+  .marron-theme-toggle {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--sl-text-xs);
+    padding: 0.35rem 0.65rem;
+    white-space: nowrap;
+  }
+
+  .marron-theme-toggle:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-accent-high);
+  }
+
+  .marron-theme-toggle:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 3px;
+  }
+</style>
