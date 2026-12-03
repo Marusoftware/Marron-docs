@@ -30,7 +30,7 @@ const animeLabel = isJapanese ? '標準テーマに切り替え' : 'Switch to st
       if (theme === 'anime') root.dataset.marronTheme = 'anime';
       else delete root.dataset.marronTheme;
       toggle.setAttribute('aria-pressed', String(theme === 'anime'));
-      toggle.textContent = theme === 'anime' ? toggle.dataset.standardLabel ?? 'Standard theme' : toggle.dataset.animeLabel ?? 'Anime theme';
+      toggle.textContent = theme === 'anime' ? toggle.dataset.animeLabel ?? 'Standard theme' : toggle.dataset.standardLabel ?? 'Anime theme';
       toggle.setAttribute('aria-label', toggle.textContent);
       toggle.title = toggle.textContent;
     };
