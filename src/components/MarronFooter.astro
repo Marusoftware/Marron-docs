@@ -12,7 +12,7 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
     <p data-guide-message aria-live="polite">{isJapanese ? 'こんにちは！栗原つくはです。Marronのドキュメントを一緒に見ていきましょう！' : "Hi! I'm Tukuha. Let's explore the Marron documentation together!"}</p>
   </div>
   <button type="button" class="marron-guide-avatar" data-guide-toggle aria-controls="marron-guide-panel" aria-expanded="true" aria-label={isJapanese ? '栗原つくはに案内してもらう' : 'Ask Tukuha for guidance'}>
-    <span class="marron-guide-image" data-guide-image aria-hidden="true"></span>
+    <img class="marron-guide-image" data-guide-image src="/images/tukuha-happy.jpg" alt="" width="96" height="192" />
   </button>
 </section>
 <script>
@@ -22,7 +22,7 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
     const toggle = guide.querySelector<HTMLButtonElement>('[data-guide-toggle]');
     const close = guide.querySelector<HTMLButtonElement>('[data-guide-close]');
     const message = guide.querySelector<HTMLElement>('[data-guide-message]');
-    const portrait = guide.querySelector<HTMLElement>('[data-guide-image]');
+    const portrait = guide.querySelector<HTMLImageElement>('[data-guide-image]');
     if (panel && toggle && close && message && portrait) {
       const isJapanese = guide.dataset.lang === 'ja';
       const path = window.location.pathname.toLowerCase();
@@ -52,22 +52,27 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
       else if (path === '/' || /\/ja\/?$/.test(path)) key = 'home';
       message.textContent = messages[key];
 
+      const poses = [
+        '/images/tukuha-happy.jpg',
+        '/images/tukuha-laptop.jpg',
+        '/images/tukuha-curious.jpg',
+        '/images/tukuha-sleeping.jpg'
+      ];
       const setOpen = (open: boolean) => {
         panel.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
       };
-      const setPose = (pose: number) => {
-        portrait.dataset.pose = String(pose);
-        portrait.setAttribute('aria-label', isJapanese ? '栗原つくはの表情' : 'Tukuha character portrait');
+      let pose = Math.floor(Math.random() * poses.length);
+      const setPose = (nextPose: number) => {
+        pose = nextPose;
+        portrait.src = poses[pose];
       };
-      let pose = Math.floor(Math.random() * 4);
       setPose(pose);
       document.documentElement.dataset.marronBackdrop = String(Math.floor(Math.random() * 3));
 
       toggle.addEventListener('click', () => {
         if (panel.hidden) {
-          pose = (pose + 1 + Math.floor(Math.random() * 3)) % 4;
-          setPose(pose);
+          setPose((pose + 1 + Math.floor(Math.random() * (poses.length - 1))) % poses.length);
           setOpen(true);
         } else {
           setOpen(false);
