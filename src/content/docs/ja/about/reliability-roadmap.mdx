@@ -15,7 +15,6 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ![Marron の実装フェーズ](/diagrams/roadmap-phases.svg)
 
-
 ## バックアップとリストアを先に完成させる
 
 高可用性やデータベースレプリケーションより先に、確実なバックアップと復元を実装します。バックアップファイルを作れるだけでなく、実際に復元できることを検証します。
@@ -52,14 +51,19 @@ Core と Jam の通信が途絶えた場合でも、Jam は事前に許可され
 - 認証・ポリシー・監査
 - バックアップとリストア
 
-### Phase 2: 安全な運用
+### Phase 2: ネットワーク管理と安全な運用
 
-- Desired State と差分表示
-- Plan / Preview / Apply
-- 承認ワークフロー
-- 手動作業チケットとメンテナンス管理
-- IPAM、ラック図、物理配線の拡張
-- プラグイン API の整備
+- Interface / Port / Cable / Connection と物理配線管理
+- Bridge / VLAN / L2Domain / VRF の論理ネットワークモデル
+- IPv4 / IPv6 IPAM、Prefix、IPAssignment
+- 許可制 Discovery、Observation、Snapshot、Drift Detection
+- Capability ベースの共通 Adapter API
+- Linux Native Adapter と任意の Ansible Runner
+- Plan / Preview / Apply / Verify と Rollback 安全制御
+- 物理・論理・運用情報を統合したインフラマップ
+- メンテナンス・人手作業中の Resource の保護
+
+詳細は [Phase 2 ネットワーク・IPAM設計](/ja/phase2-network-ipam/) を参照してください。
 
 ### Phase 3: 分散・自動化
 
@@ -77,6 +81,20 @@ Core と Jam の通信が途絶えた場合でも、Jam は事前に許可され
 - より高度な復旧・運用機能
 
 これは実装の優先順位を示すものであり、各機能の詳細仕様やリリース時期を確定するものではありません。
+
+## 将来設計: 作業計画と Resource Protection
+
+Resource Protection は自動操作から Resource を保護する仕組みであり、作業計画・作業履歴の管理機能ではない。将来は WorkPlan / Maintenance 等のモデルで複数 Resource を束ね、担当者、予定日時・期間、進捗・完了状態、作業履歴・監査記録を管理する。作業中 Resource の Protection と連携させる。この機能は Phase 2 実装済みではない。
+
+## 将来設計: IPAM Provider と Plugin System
+
+組み込み IPAM を標準 Provider とし、将来 IpamProvider 共通インターフェースと外部 IPAM を検討する。他サブシステムは組み込み IPAM の DB 構造へ直接依存せず、サービス境界を通じて利用する。外部 Provider は未実装。
+
+AdapterRegistry は Adapter の登録・選択機構であり、一般的な Plugin System ではない。Plugin 登録・配布、バージョン・互換性、権限・Capability、有効化・無効化、実行環境分離、Plugin API / Lifecycle は将来課題。
+
+## 将来設計: Core HA と Jam P2P
+
+必要に応じた Core 複数台構成、役割分担、フェイルオーバー、DB Migration 協調を検討する。Jam は完全な任意機能とし、Agent 間 P2P / 冗長化、中央 Core への監視通信削減を検討する。Jam なしでも基本機能を成立させる。Discovery Lease / Operation Lock は基盤候補だが、現行実装は HA / DB レプリケーション / P2P / failover を提供しない。
 
 ## 未決定事項
 

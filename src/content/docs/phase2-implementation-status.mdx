@@ -1,0 +1,81 @@
+---
+title: Phase 2 Implementation Status
+description: Integrated implementation, verification, operational requirements, and remaining Phase 2 work
+sidebar:
+  order: 10
+---
+
+# Phase 2 Implementation Status
+
+**Reviewed:** December 3, 2026  
+**Target:** Marron's codex/phase2-integration branch (PR #2)
+
+## Migrations
+
+| Migration | Scope | Status |
+| --- | --- | --- |
+| 0007 | Network Model: Interfaces, Ports, VRF Instances, L2Domains, VLANs, physical Connections | Integrated |
+| 0008 | IPAM: Prefixes, IPAddresses, Assignments, VRRP, Anycast, Multicast | Integrated |
+| 0009 | Device Adapters / Discovery, Credentials, Observations, Snapshots, Desired State, Drift, Backups | Integrated |
+| 0010 | Operations: Plans, Approvals, Runs, Resource Locks / Protections | Integrated |
+| 0011 | Map Groups | Integrated |
+| 0012 | VRF Domain conversion, Bridge / Bond and IPAM integrity fixes | Integrated |
+| 0013 | Bridge / Bond source-side trigger and Discovery lease-owner UUID | Integrated |
+
+The migration registry is src/migration/mod.rs and ordering is covered by src/migration_tests.rs. IPAM references shared Network Model tables.
+
+## Network Model and IPAM
+
+- Interfaces belong to Resources; interfaces.vrf_id references a device-local VRF Instance.
+- vrf_domains stores logical VRF Domains; vrfs stores Resource-scoped VRF Instances. Instances on multiple Resources may reference one Domain.
+- Migration 0012 converted existing VRFs to one-to-one Domains while preserving UUIDs, then retargeted IPAM foreign keys to Domains.
+- The IPAM API field vrf_domain_id identifies the logical Domain. Compatibility fields / database columns named vrf_id mean Domain in IPAM context.
+- IPv4 / IPv6 Prefixes, IPAddresses, and multiple assignments per Interface are implemented.
+- Assignment L2Domain must be an existing Interface membership; Assignment VRF Domain must match the Domain referenced by the Interface's VRF Instance.
+- Unicast duplicate scope is tenant-scoped (L2Domain, VRF Domain, IPAddress). Duplicates within the same L2Domain and Domain are rejected across Interfaces / Resources. The same IP can be reused in a different L2Domain or Domain. NULL Domain is the single Default / Global VRF scope.
+- PostgreSQL NULLS NOT DISTINCT uniqueness, tenant write serialization, and validation triggers protect concurrent writes and scope integrity.
+- Ordinary Assignments accept Unicast only. VRRP / Anycast / Multicast use dedicated Group / Membership models. A VRRP group may contain multiple virtual addresses, all of one address family.
+- ip_addresses has one address-text record per tenant; Assignments / Groups represent scoped use.
+
+## Adapters, Discovery, Operations, and Map
+
+- DeviceAdapter and AdapterRegistry are implemented. AdapterRegistry is not a general-purpose Plugin System.
+- Linux Native reads through iproute2 / bridge and supports conditional MTU / Link State changes.
+- Ansible Runner is limited to read-only Discovery / state collection and Verify. It returns ansible_preview_unavailable and does not advertise config.validate / config.apply; Apply / Backup / Rollback are unavailable.
+- Discovery uses Authorization, encrypted Credentials, Observations / Snapshots / Desired State / Drift. Polling is bounded with a five-minute minimum; push subscriptions are not implemented.
+- Discovery Lease uses a UUID owner token. Result persistence and scheduler updates validate expiry and ownership in the same transaction; the PostgreSQL race test rejects stale Worker writes.
+- Operations provides Plan / Preview / separate-principal approval / Apply / Verify / Rollback, Resource Protection, and leases. The Authorization target fingerprint is rechecked after Preview.
+- The map has six modes: overview, physical wiring, network, rack, Resource, VLAN / L2Domain, plus view-scoped groups.
+
+## API coverage
+
+All routes are under /api/v1. Network Model includes /interfaces, /ports, /interface-relations, /vrf-domains, /vrfs, /l2-domains, /vlans, memberships, /cables, /connections. IPAM includes /ipam/prefixes, /ipam/addresses, /ipam/assignments, /ipam/search, /ipam/vrrp-groups, /ipam/anycast-groups, /ipam/multicast-groups. Adapter / Discovery, Operations, and Map Groups APIs are also implemented. An API existing does not mean the selected device supports the capability.
+
+## Future work not implemented in Phase 2
+
+- WorkPlan / Maintenance: Resource Protection is a protection state, not a system for multi-Resource work plans, assignees, scheduled windows, progress, completion, or work history.
+- IPAM provider replacement: Built-in IPAM is the only current provider. An external Provider / IpamProvider contract is not implemented.
+- General Plugin System: Registration, compatibility, permissions, isolated execution, and lifecycle beyond AdapterRegistry are not implemented.
+- Core HA / Jam P2P: Core clustering, failover, and Agent-to-Agent P2P / redundancy are not implemented. Lease / Lock primitives do not prove HA / P2P. Jam remains optional; core functionality must work without Jam.
+
+## Runtime requirements and restrictions
+
+The default Core image is minimal Debian, UID 10001, lacks iproute2 / bridge, and does not share the host network namespace. Linux Native changes are limited to MTU / Link State and require CAP_NET_ADMIN plus network-manager checks. Credential encryption requires MARRON_CREDENTIAL_MASTER_KEY or MARRON_CREDENTIAL_MASTER_KEY_FILE with permissions no broader than 0600. External SNMP / NETCONF / RESTCONF / gNMI / vendor Adapters, Network Model auto-reconciliation, DHCP / DNS, and push subscriptions are not implemented.
+
+## Verification on December 3, 2026
+
+| Check | Result |
+| --- | --- |
+| cargo fmt --all -- --check | Passed |
+| cargo check --offline --all-targets --locked | Passed |
+| cargo clippy --offline --all-targets --locked -- -D warnings | Passed |
+| cargo test --offline --all-targets --locked | 51 passed, 0 failed, 6 ignored |
+| bash scripts/test-integration.sh | All five integration tests passed against disposable PostgreSQL 18 |
+| Focused Ansible unit tests | Host binding, ambiguity rejection, unavailable Preview passed |
+| git diff --check | Passed |
+
+Integration tests cover Phase 1 HTTP API, Phase 2 IPAM HTTP API, Operations HTTP API, Discovery lease-owner race, and Migration 0013 Up / Down / re-Up. PostgreSQL was disposable; Operations used a fake Adapter bridge and did not modify a live device.
+
+## Not run / not verified
+
+Linux Native network-namespace E2E was not run because unshare --net returned Operation not permitted. Browser E2E was not run; no automated suite is present. Frontend build was not rerun because frontend/node_modules was absent. No CI checks are configured / reported for the current PR HEAD. Sustained multi-Core operation and live-device Apply / Verify / Rollback remain unverified.

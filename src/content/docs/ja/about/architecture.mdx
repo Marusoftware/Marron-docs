@@ -15,7 +15,6 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ![Marron の全体アーキテクチャ](/diagrams/architecture.svg)
 
-
 ## 全体構成
 
 Marron は中央管理プレーンである **Marron Core** と、必要に応じて配置する軽量エージェント **Marron Jam**、機能を追加する **プラグイン** から構成します。
@@ -47,6 +46,20 @@ Jam の自律性は、例えば次の段階で制御します。
 | Worker | 明示的に許可されたタスクを実行する |
 | Autonomous | ポリシーで定めた範囲内で判断・実行する |
 
+## Device Adapter と Capability
+
+ネットワーク機器やサーバーの操作は、共通 Adapter API と複数の実行バックエンドで拡張します。Core はプロトコル名だけで操作可否を判断せず、Adapter と対象機器が宣言する Capability を確認します。
+
+Capability は Discovery、状態取得、バックアップ、Validation、設定適用、Rollback、Verify、Subscribe などの操作単位で表現します。未対応の操作は実行前に拒否します。Discovery と設定適用で異なる Adapter を利用することもできます。
+
+初期バックエンドは Linux Native Adapter と任意の Ansible Runner です。Ansible は必須依存ではありません。将来の SNMP、NETCONF、RESTCONF、gNMI、ベンダー API なども同じ境界に追加できるようにします。
+
+## Discovery と安全な変更
+
+Discovery はユーザーが許可した Resource と情報範囲に限定します。取得した Observed State は Desired State と分離して保存し、差分を Drift / Change Candidate として扱います。発見結果で管理情報を無条件に上書きしません。
+
+設定変更は Plan、Preview、必要な承認、Apply、Verify の流れを通します。変更前バックアップ、Capability 確認、実行結果、部分失敗、Rollback 可否を記録します。人が作業中の Resource は通常の自動変更から保護します。
+
 ## Jam 間 P2P
 
 Jam 間の P2P ネットワークにより、Core を経由する通信を減らし、ローカル集約、状態共有、障害時の継続性を高めます。VLAN、サブネット、拠点をまたぐ構成を想定し、直接接続できない場合は中継ノードを利用できる設計とします。
@@ -66,6 +79,12 @@ Jam 間の P2P ネットワークにより、Core を経由する通信を減ら
 初期構成は単体 Core + 複数 Jam を基本とします。将来は Core の HA / クラスタ構成を選択可能にします。Core の冗長化と、管理対象ワークロード自体の冗長化は別の概念として扱います。
 
 Core 停止中も、既存サービスや事前許可された Jam のローカル機能が可能な限り継続し、復旧後に差分を同期できることを目指します。
+
+## 実装状態と将来構想の区別
+
+このページには目標アーキテクチャも含まれる。現行 Phase 2 の AdapterRegistry は Device Adapter の登録・選択機構であり、一般的な Plugin 管理・配布・互換性・権限・隔離実行・Lifecycle を提供する Plugin System ではない。汎用 Plugin 基盤は将来構想である。
+
+Jam 間 P2P と Core HA / クラスタも将来構想であり、現行実装では提供されない。Discovery Lease や Operation Lock は協調制御の基礎になり得るが、HA / P2P の実現を意味しない。Jam は完全に任意であり、Jam を導入しない構成でも Core の基本機能を利用できる。
 
 ## 今後決定する事項
 

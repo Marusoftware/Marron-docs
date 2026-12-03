@@ -1,0 +1,144 @@
+---
+title: Phase 2 Network and IPAM Design
+description: Network data model, IPAM, discovery, capability-based adapters, and safe configuration changes
+sidebar:
+  order: 9
+---
+
+# Purpose
+
+Phase 2 makes Marron useful for real infrastructure operations by integrating IPAM, physical and logical network modeling, device discovery, drift detection, and safe configuration changes.
+
+Marron Core remains a modular monolith initially. Network-specific data belongs in focused domain models rather than expanding the common Resource record with every possible network attribute.
+
+## Design principles
+
+- Keep Discovery, Management, and Automation scopes distinct. Discovering a device does not automatically authorize management or changes.
+- Separate Desired State from Observed State.
+- Limit discovery to user-authorized targets, information, frequency, and operation scope.
+- Separate physical connectivity from logical network configuration.
+- Support IPv4 and IPv6 from the beginning.
+- Route configuration changes through Plan → Preview → Apply → Verify.
+- Keep external tools optional; Ansible must not be a mandatory dependency.
+
+## Network data model
+
+### Resource
+
+Resource is the common managed-object abstraction for servers, switches, routers, virtual machines, and similar assets. Network-specific properties live in focused models such as Interface, Port, and VRF.
+
+### Interface and Port
+
+Interface represents a communication interface exposed by an operating system or network device. Examples include Physical, Bridge, VLAN, Bond, Loopback, Tunnel, and Virtual.
+
+Port represents a physical connection point on a NIC, switch, or patch panel. Interface and Port are separate models connected through InterfacePortBinding. A binding is optional when the physical mapping is unknown or the interface is virtual.
+
+Replacing a NIC must not unnecessarily change the identity of the logical Interface.
+
+### InterfaceRelation
+
+Do not force interfaces into one fixed parent-child tree. Represent typed relationships through InterfaceRelation. Initial relationship types may include bridge_member, bond_member, vlan_parent, lower_interface, virtual_parent, and tunnel_underlay. Detect cycles and invalid relationships.
+
+### Bridge and VLAN
+
+Linux Bridge VLAN filtering cannot be represented accurately as a simple Bridge → VLAN → Port hierarchy. Use a dedicated model such as BridgeVlanMembership to represent the bridge interface, bridge-port interface, VLAN ID, tagged / untagged state, and PVID / native VLAN behavior.
+
+VLAN IDs are not globally unique. The same ID may exist in different device or bridge scopes.
+
+### L2Domain and VRF
+
+VLAN and L2Domain are distinct: VLAN is a segmentation identifier/configuration, while L2Domain is the actual Layer 2 broadcast domain.
+
+Marron distinguishes a **VRF Domain** from a **VRF Instance**:
+
+- A **VRF Domain** is the logical VRF management scope that may span multiple network devices.
+- A **VRF Instance** is the concrete VRF on one Resource / device. Each Instance belongs to one Resource and references one Domain.
+- Instances on multiple Resources may reference the same Domain to represent one logical VRF across devices.
+- interfaces.vrf_id references the device-local VRF Instance. IPAM Prefixes / Assignments / special groups use the logical VRF Domain, exposed by the API as vrf_domain_id. A legacy IPAM field name vrf_id must not be interpreted as an Instance ID.
+- An Instance's Domain cannot be changed while Interfaces reference it. Moving it requires an explicit topology / IPAM migration.
+
+A NULL Domain means the tenant's single Default / Global VRF scope, not a wildcard. RD / Route Target is outside the current implementation.
+
+### Physical connectivity
+
+Use Port, Cable, and Connection to represent physical wiring. Cable stores cable properties; Connection represents endpoint relationships. Support physical location, port labels, connector type, and related details.
+
+## IPAM
+
+Use Prefix, IPAddress, and IPAssignment as the core models. Support multiple addresses per Interface, IPv4, and IPv6. Use appropriate PostgreSQL types such as inet and cidr.
+
+Ordinary unicast addresses must be unique within the same L2Domain and VRF. The same address may be used in a different L2Domain or a different VRF. Enforce consistency with transactions and database constraints or equivalent concurrency-safe mechanisms.
+
+IPAssignment must identify the effective L2Domain and VRF context, rather than relying only on the Interface reference. Distinguish special address semantics such as IPv6 link-local scope.
+
+Represent VRRP, Anycast, and Multicast with dedicated group and membership models instead of embedding exceptions into ordinary IP uniqueness rules. The actual device-configuration support for each feature must be declared through Adapter capabilities.
+
+### Implemented IPAM scope and constraints
+
+An IPAssignment relates an Interface, L2Domain, VRF Domain, and IPAddress. The selected L2Domain must already be an Interface membership, and the Assignment's VRF Domain must match the Domain referenced by the Interface's VRF Instance. One Interface can have multiple IPAssignments.
+
+The tenant-scoped unicast duplicate key is (L2Domain, VRF Domain, IPAddress). Duplicate assignments across Interfaces / Resources are rejected within the same L2Domain and VRF Domain. The same address may be reused when either scope differs. Two NULL Domains are the same Default / Global VRF. A PostgreSQL unique index using NULLS NOT DISTINCT is the final concurrency guard; triggers validate Interface / L2 membership / VRF Domain / Prefix scope.
+
+An IPAddress has one row per address string within a tenant; Assignments / Groups represent scoped use. Prefixes use IPv4 / IPv6 CIDR, while IPAddress stores a host address. A Prefix with NULL L2Domain is tenant-scoped and can be used across L2Domains.
+
+Ordinary Assignments accept Unicast only. VRRP / Anycast / Multicast use dedicated Group / Member models. A VRRP group may contain multiple virtual addresses, but all addresses in one group must use the same address family. Groups and member Interfaces are validated against L2Domain / VRF Domain. This is an IPAM data model, not proof of automatic device configuration or protocol operation.
+
+## Discovery, Observation, and Drift
+
+Run discovery only against Resources and information scopes authorized by the user. Where possible, control target, read scope, protocol, credentials, frequency, and write permission independently.
+
+Persist results as Observations and create Snapshots where appropriate. Record source, timestamp, target, protocol, normalized data, result status, and error information. Never persist or expose secrets in observations or logs.
+
+Do not automatically overwrite Desired State with Observed State. Present differences as Drift and Change Candidates. Let users Accept, Ignore, Investigate, or create a Plan.
+
+Prefer subscriptions and event notifications when available. Otherwise use appropriately paced polling. Avoid unnecessary traffic generated solely for monitoring.
+
+## Device Adapter and Capability
+
+Use a common Adapter API with multiple execution backends. Core must not infer device operations solely from protocol names.
+
+Each Adapter / target device declares its Capabilities. Examples include:
+
+- discovery.interfaces / addresses / vlans / routes
+- state.read
+- config.backup / validate / apply / rollback / verify
+- config.subscribe
+
+Reject operations before execution when the required capability is absent. Discovery and configuration changes may use different adapters for the same device.
+
+Define common contracts corresponding to discover, get_state, get_capabilities, plan, apply, verify, backup_config, rollback, and subscribe. Do not require every Adapter to implement every operation; expose only declared capabilities.
+
+Initial backends are a Linux Native Adapter and an Ansible Runner. Ansible is optional: Core and the Linux Native Adapter must remain usable without it. Preserve clean extension points for future SNMP, NETCONF, RESTCONF, gNMI, and vendor API adapters.
+
+## Safe configuration changes
+
+Device changes follow Plan → Preview → approval when required → Apply → Verify. Implement pre-change backup, validation, capability checks, execution logs, verification results, partial-failure tracking, idempotency, and conflict prevention.
+
+Support rollback where available. If rollback is unavailable, warn clearly before applying. Use commit-confirmed or rollback timers when supported. Treat changes that may sever the management path as high risk.
+
+Protect Resources marked as under maintenance or human work from ordinary automated changes. Never expose secrets in logs.
+
+## Integrated infrastructure map
+
+The map is an operational UI across physical, logical, and operational information—not merely a topology diagram. Provide views such as overview, physical wiring, network, rack, and Resource views. Adjust information density with zoom level.
+
+Keep map coordinates and layout data separate from actual network configuration. Allow users to navigate from the map to details, discovery, and Plan creation. Do not apply risky changes directly from the map; always use the safe change workflow.
+
+## Scope and future extensions
+
+Prioritize the common models, IPAM, capability-based adapters, Linux Native Adapter, Ansible Runner, authorized discovery, Observation / Drift, Plan / Apply / Verify, and integrated UI in the initial Phase 2 implementation.
+
+DHCP / DNS integrations such as Kea and PowerDNS, full vendor-device coverage, Jam P2P, and Core HA remain future extensions. Keep extension boundaries ready, but do not report unimplemented functionality as complete.
+
+## Future design work (not implemented in Phase 2)
+
+- **Manual work plans and history:** Resource Protection prevents automated operations; it is not a WorkPlan / Maintenance system for multi-Resource plans, assignees, scheduled windows, progress, completion, and history. Future models should record this work and coordinate Resource Protection.
+- **IPAM providers:** Built-in IPAM is the current standard. A future IpamProvider contract may allow external providers. Other subsystems should depend on a service boundary, not the built-in database schema.
+- **Plugin system:** AdapterRegistry registers/selects Adapters; it is not a general plugin platform. Registration/distribution, version compatibility, permissions / capabilities, enable/disable, execution isolation, and Plugin API / lifecycle remain future work.
+- **Core HA / Jam P2P:** Core clustering, role coordination, failover, coordinated migrations, Jam-to-Jam P2P / redundancy, and reducing monitoring traffic through Core are future goals. Discovery Lease / Operation Lock may be foundations but do not implement HA / P2P. Jam remains optional and core functionality must work without it.
+
+## Related documentation
+
+- [Phase 2 implementation status and remaining work](/phase2-implementation-status/)
+- [Architecture](/about/architecture/)
+- [Reliability and roadmap](/about/reliability-roadmap/)
