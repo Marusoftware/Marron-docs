@@ -15,9 +15,9 @@ export default defineConfig({
         { icon: 'github', label: 'Github', href: 'https://github.com/Marusoftware/Marron' },
       ],
       logo: {
-        src: "./src/assets/marron.png"
+        src: "./src/assets/marron.svg"
       },
-      favicon: "favicon.png",
+      favicon: "favicon.svg",
       editLink: {
         baseUrl: "https://github.com/Marusoftware/Marron-docs/edit/main/"
       },
