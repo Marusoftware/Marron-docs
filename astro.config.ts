@@ -18,6 +18,11 @@ export default defineConfig({
         src: "./src/assets/marron.svg"
       },
       favicon: "favicon.svg",
+      customCss: ['./src/styles/anime-theme.css'],
+      components: {
+        ThemeSelect: './src/components/MarronThemeSelect.astro',
+        Footer: './src/components/MarronFooter.astro',
+      },
       editLink: {
         baseUrl: "https://github.com/Marusoftware/Marron-docs/edit/main/"
       },

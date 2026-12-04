@@ -1,0 +1,84 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
+---
+<Default><slot /></Default>
+<section class="marron-guide" data-marron-guide data-lang={isJapanese ? 'ja' : 'en'} aria-label={isJapanese ? '栗原つくはの案内' : 'Tukuha guide'}>
+  <div class="marron-guide-panel" data-guide-panel id="marron-guide-panel">
+    <div class="marron-guide-panel-heading">
+      <strong>栗原つくは</strong>
+      <button type="button" class="marron-guide-close" data-guide-close aria-label={isJapanese ? '案内を閉じる' : 'Close guide'}>×</button>
+    </div>
+    <p data-guide-message aria-live="polite">{isJapanese ? 'こんにちは！栗原つくはです。Marronのドキュメントを一緒に見ていきましょう！' : "Hi! I'm Tukuha. Let's explore the Marron documentation together!"}</p>
+  </div>
+  <button type="button" class="marron-guide-avatar" data-guide-toggle aria-controls="marron-guide-panel" aria-expanded="true" aria-label={isJapanese ? '栗原つくはに案内してもらう' : 'Ask Tukuha for guidance'}>
+    <img class="marron-guide-image" data-guide-image src="/images/tukuha-happy.png" alt="" width="96" height="192" />
+  </button>
+</section>
+<script>
+  const guide = document.querySelector<HTMLElement>('[data-marron-guide]');
+  if (guide) {
+    const panel = guide.querySelector<HTMLElement>('[data-guide-panel]');
+    const toggle = guide.querySelector<HTMLButtonElement>('[data-guide-toggle]');
+    const close = guide.querySelector<HTMLButtonElement>('[data-guide-close]');
+    const message = guide.querySelector<HTMLElement>('[data-guide-message]');
+    const portrait = guide.querySelector<HTMLImageElement>('[data-guide-image]');
+    if (panel && toggle && close && message && portrait) {
+      const isJapanese = guide.dataset.lang === 'ja';
+      const path = window.location.pathname.toLowerCase();
+      const messages = isJapanese ? {
+        start: 'まずはインストールガイドを確認してみましょう。準備ができたら、基本的な使い方へ進んでくださいね！',
+        architecture: 'Marronの全体像を知りたいときは、アーキテクチャや設計のページがおすすめです。',
+        ipam: 'IPアドレスの管理について調べていますか？IPAMの説明から確認してみましょう。',
+        plugin: 'プラグインを使うと、Marronに機能を追加できます。利用できる拡張機能を見てみましょう！',
+        security: '安全に運用するための設定や考え方は、セキュリティ関連のページで確認できます。',
+        home: 'こんにちは！栗原つくはです。Marronのドキュメントを一緒に見ていきましょう！',
+        default: 'このページで迷ったら、左側のナビゲーションから関連する項目を探してみてくださいね。'
+      } : {
+        start: 'Start with the installation guide. Once everything is ready, move on to the basic usage guides!',
+        architecture: 'Want to understand Marron as a whole? The architecture and design pages are a great place to start.',
+        ipam: 'Looking for IP address management? Take a look at the IPAM guide!',
+        plugin: 'Plugins let you extend Marron with additional capabilities. Explore the plugin guide to learn more!',
+        security: 'Visit the security guides for recommended settings and operational practices.',
+        home: "Hi! I'm Tukuha. Let's explore the Marron documentation together!",
+        default: 'If you are unsure where to go next, try finding a related topic in the navigation on the left.'
+      };
+      let key: keyof typeof messages = 'default';
+      if (/install|getting-started|quickstart|quick-start|setup/.test(path)) key = 'start';
+      else if (/architecture|concept|design/.test(path)) key = 'architecture';
+      else if (/ipam|address-management/.test(path)) key = 'ipam';
+      else if (/plugin|extension/.test(path)) key = 'plugin';
+      else if (/security|permission|authentication/.test(path)) key = 'security';
+      else if (path === '/' || /\/ja\/?$/.test(path)) key = 'home';
+      message.textContent = messages[key];
+
+      const poses = [
+        '/images/tukuha-happy.png',
+        '/images/tukuha-laptop.png',
+        '/images/tukuha-curious.png',
+        '/images/tukuha-sleeping.png'
+      ];
+      const setOpen = (open: boolean) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      let pose = Math.floor(Math.random() * poses.length);
+      const setPose = (nextPose: number) => {
+        pose = nextPose;
+        portrait.src = poses[pose];
+      };
+      setPose(pose);
+      document.documentElement.dataset.marronBackdrop = String(Math.floor(Math.random() * 3));
+
+      toggle.addEventListener('click', () => {
+        if (panel.hidden) {
+          setPose((pose + 1 + Math.floor(Math.random() * (poses.length - 1))) % poses.length);
+          setOpen(true);
+        } else {
+          setOpen(false);
+        }
+      });
+      close.addEventListener('click', () => setOpen(false));
+    }
+  }
+</script>
