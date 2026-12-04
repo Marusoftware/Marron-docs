@@ -93,14 +93,21 @@ const label = isJapanese ? 'カラーテーマ' : 'Color theme';
 
 <style>
   @layer starlight.core {
+    .marron-theme-select {
+      display: inline-flex;
+      min-width: 0;
+      max-width: 100%;
+    }
     .marron-theme-select label {
       position: relative;
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      min-width: 0;
+      max-width: 100%;
       color: var(--sl-color-gray-2);
     }
     .marron-theme-select label:hover {
-      color: var(--sl-color-white);
+      color: var(--sl-color-text);
     }
     .marron-theme-icon {
       position: absolute;
@@ -116,6 +123,7 @@ const label = isJapanese ? 'カラーテーマ' : 'Color theme';
     }
     .marron-theme-select select {
       appearance: none;
+      box-sizing: border-box;
       border: 0;
       background: transparent;
       color: inherit;
@@ -124,6 +132,9 @@ const label = isJapanese ? 'カラーテーマ' : 'Color theme';
       font-size: var(--sl-text-sm);
       padding: 0.625rem 1.5rem 0.625rem 1.25rem;
       width: 9.5rem;
+      min-width: 0;
+      max-width: 100%;
+      text-overflow: ellipsis;
     }
     .marron-theme-select option {
       background: var(--sl-color-bg-nav);
