@@ -10,9 +10,10 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
       <button type="button" class="marron-guide-close" data-guide-close aria-label={isJapanese ? '案内を閉じる' : 'Close guide'}>×</button>
     </div>
     <p data-guide-message aria-live="polite">{isJapanese ? 'こんにちは！栗原つくはです。Marronのドキュメントを一緒に見ていきましょう！' : "Hi! I'm Tukuha. Let's explore the Marron documentation together!"}</p>
+    <a class="marron-guide-profile-link" href={isJapanese ? '/ja/about/tukuha/' : '/about/tukuha/'}>{isJapanese ? 'つくはについて' : 'About Tukuha'} →</a>
   </div>
   <button type="button" class="marron-guide-avatar" data-guide-toggle aria-controls="marron-guide-panel" aria-expanded="true" aria-label={isJapanese ? '栗原つくはに案内してもらう' : 'Ask Tukuha for guidance'}>
-    <img class="marron-guide-image" data-guide-image src="/images/tukuha-happy.png" alt="" width="96" height="192" />
+    <img class="marron-guide-image" data-guide-image src="/images/tukuha-happy.png" alt="" width="627" height="659" />
   </button>
 </section>
 <script>
