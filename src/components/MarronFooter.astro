@@ -19,6 +19,11 @@ const isJapanese = Astro.locals.starlightRoute.lang === 'ja';
 <script>
   const guide = document.querySelector<HTMLElement>('[data-marron-guide]');
   if (guide) {
+    // Starlight renders Footer inside `.main-pane`, which has `isolation: isolate`.
+    // Move the fixed guide to the document root so the right-hand TOC cannot
+    // cover it through a separate stacking context.
+    document.body.append(guide);
+
     const panel = guide.querySelector<HTMLElement>('[data-guide-panel]');
     const toggle = guide.querySelector<HTMLButtonElement>('[data-guide-toggle]');
     const close = guide.querySelector<HTMLButtonElement>('[data-guide-close]');
